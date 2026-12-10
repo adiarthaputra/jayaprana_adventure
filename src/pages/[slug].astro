@@ -20,6 +20,36 @@ if (!packageInfo) {
 }
 
 const backUrl = import.meta.env.BASE_URL === '/' ? '/#package' : `${import.meta.env.BASE_URL}#package`;
+
+// Ambil harga termurah dari array packages untuk Schema Markup
+const lowestPrice = packageInfo.packages?.reduce((min: number, p: any) => {
+  const priceNum = parseInt(p.discountedPrice.replace(/[^0-9]/g, ''));
+  return priceNum < min ? priceNum : min;
+}, 999999999);
+
+// Data JSON-LD Schema Markup untuk SEO
+const schemaData = {
+  "@context": "https://schema.org/",
+  "@type": "Product",
+  "name": packageInfo.title,
+  "image": packageInfo.image,
+  "description": `Join our ${packageInfo.title}. Book your adventure today with Jayaprana Adventure.`,
+  "brand": {
+    "@type": "Brand",
+    "name": "Jayaprana Adventure"
+  },
+  "offers": {
+    "@type": "AggregateOffer",
+    "url": `https://adiarthaputra.github.io/jayaprana_adventure/${packageInfo.slug}`,
+    "priceCurrency": "IDR",
+    "lowPrice": lowestPrice === 999999999 ? 0 : lowestPrice,
+    "availability": "https://schema.org/InStock",
+    "seller": {
+      "@type": "Organization",
+      "name": "Jayaprana Adventure"
+    }
+  }
+};
 ---
 
 <MainLayout
@@ -153,6 +183,9 @@ const backUrl = import.meta.env.BASE_URL === '/' ? '/#package' : `${import.meta.
       </div>
     </div>
   </section>
+
+  {/* SUNTIKAN SCHEMA MARKUP SEO (TIDAK TERLIHAT DI LAYAR) */}
+  <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
