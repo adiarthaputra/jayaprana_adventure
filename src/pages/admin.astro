@@ -1,161 +1,1310 @@
 ---
 // src/pages/admin.astro
+const homeUrl = import.meta.env.BASE_URL;
 ---
 
+<!doctype html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <title>Admin Dashboard - Bali Explorer</title>
+    <title>Jayaprana CMS — Admin Dashboard</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      code,
+      pre,
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
   </head>
-  <body class="flex h-screen bg-slate-50 text-slate-800 overflow-hidden font-sans">
-    
-    <!-- Modal Login / Input Token jika belum autentikasi -->
-    <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-200 flex flex-col gap-4">
-        <div class="text-center">
-          <span class="text-3xl">🔐</span>
-          <h3 class="text-xl font-bold text-slate-800 mt-2">Autentikasi Admin</h3>
-          <p class="text-sm text-slate-500 mt-1">Masukkan GitHub Personal Access Token (PAT) untuk mengakses panel admin.</p>
+  <body class="flex h-screen overflow-hidden bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500/20 selection:text-emerald-900">
+    <!-- Toast Notification -->
+    <div
+      id="toast-container"
+      class="pointer-events-none fixed right-5 top-5 z-[80] flex max-w-sm flex-col gap-2"
+    ></div>
+
+    <!-- Modal Autentikasi PAT -->
+    <div
+      id="auth-modal"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+    >
+      <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl">
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-7 py-7 text-white">
+          <div class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h3 class="mt-4 text-xl font-bold tracking-tight">Jayaprana Content Studio</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-300">
+            Hubungkan GitHub Personal Access Token (PAT) untuk mengelola konten website secara langsung.
+          </p>
         </div>
-        <div class="flex flex-col gap-2">
-          <input type="password" id="modal-token" placeholder="ghp_..." class="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition" />
-          <button id="btn-login" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition cursor-pointer">Masuk ke Dashboard</button>
+
+        <div class="flex flex-col gap-4 p-7">
+          <div>
+            <label for="modal-token" class="mb-1.5 block text-xs font-semibold text-slate-700">
+              GitHub Personal Access Token
+            </label>
+            <div class="relative">
+              <input
+                type="password"
+                id="modal-token"
+                placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                autocomplete="off"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 pr-16 font-mono text-sm text-slate-800 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              />
+              <button
+                id="btn-toggle-token"
+                type="button"
+                class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-200/70 hover:text-slate-700"
+              >
+                Lihat
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="btn-login"
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span>Masuk ke Workspace</span>
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+
+          <p id="login-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-center text-xs font-medium text-rose-600"></p>
         </div>
-        <p id="login-error" class="text-xs text-rose-600 text-center hidden font-medium"></p>
       </div>
     </div>
 
-    <!-- Overlay untuk Sidebar di Mobile -->
-    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden md:hidden transition-opacity"></div>
-
-    <!-- Sidebar (Responsif Off-Canvas) -->
-    <aside id="sidebar" class="w-64 bg-slate-900 text-white flex flex-col z-50 shadow-xl fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out">
-      <div class="p-6 border-b border-slate-800 text-xl font-bold tracking-wide flex justify-between items-center gap-2">
-        <div class="flex items-center gap-2">
-          <span>⚡</span> Admin Panel
+    <!-- Modal Konfirmasi -->
+    <div
+      id="confirm-modal"
+      class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    >
+      <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
         </div>
-        <!-- Tombol Tutup Sidebar (Hanya di Mobile) -->
-        <button id="btn-close-sidebar" class="md:hidden text-slate-400 hover:text-white text-2xl font-bold p-1 leading-none">&times;</button>
+        <h3 id="confirm-title" class="mt-4 text-base font-bold text-slate-900">Konfirmasi Hapus</h3>
+        <p id="confirm-desc" class="mt-1.5 text-sm leading-relaxed text-slate-600">
+          Yakin ingin menghapus item ini dari draf?
+        </p>
+        <div class="mt-6 flex justify-end gap-2.5">
+          <button
+            id="btn-cancel-delete"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Batal
+          </button>
+          <button
+            id="btn-confirm-delete"
+            type="button"
+            class="cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700"
+          >
+            Ya, Lanjutkan
+          </button>
+        </div>
       </div>
-      <nav id="sidebar-nav" class="flex-1 p-4 flex flex-col gap-2 overflow-y-auto">
-        <button data-tab="packages" class="w-full text-left px-4 py-2.5 rounded-lg bg-emerald-600 text-white font-semibold transition shadow-sm">📦 Tour Packages</button>
-        <button data-tab="settings" class="w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">⚙️ Settings</button>
-        <button data-tab="gallery" class="w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">🖼️ Gallery</button>
-        <button data-tab="faq" class="w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">❓ FAQ</button>
-        <button data-tab="testimonials" class="w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">💬 Testimonials</button>
-        <button data-tab="about" class="w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">ℹ️ About Us</button>
+    </div>
+
+    <!-- Modal Preview JSON -->
+    <div
+      id="json-modal"
+      class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+    >
+      <div class="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Preview Payload JSON</h3>
+            <p id="json-modal-subtitle" class="font-mono text-xs text-slate-500">src/data/singlepackage.json</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-copy-json"
+              type="button"
+              class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Salin JSON
+            </button>
+            <button
+              id="btn-close-json"
+              type="button"
+              class="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+        <pre id="json-preview-code" class="flex-1 overflow-auto bg-slate-950 p-5 text-xs leading-relaxed text-emerald-300"></pre>
+      </div>
+    </div>
+
+    <!-- Overlay Sidebar Mobile -->
+    <div
+      id="sidebar-overlay"
+      class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-xs transition-opacity md:hidden"
+    ></div>
+
+    <!-- Sidebar -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 flex w-68 -translate-x-full flex-col border-r border-slate-800/80 bg-slate-950 text-slate-200 transition-transform duration-300 ease-in-out md:relative md:translate-x-0"
+    >
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between border-b border-slate-800/80 px-5 py-5">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-sm font-bold text-slate-950 shadow-md shadow-emerald-500/20">
+            JA
+          </div>
+          <div>
+            <p class="text-sm font-bold tracking-tight text-white">Jayaprana CMS</p>
+            <div class="mt-0.5 flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              <span class="font-mono text-[11px] text-slate-400">main · GitHub Sync</span>
+            </div>
+          </div>
+        </div>
+        <button
+          id="btn-close-sidebar"
+          type="button"
+          aria-label="Tutup sidebar"
+          class="cursor-pointer rounded-lg p-1 text-xl leading-none text-slate-400 hover:bg-slate-800 hover:text-white md:hidden"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <div class="px-4 pt-5 pb-2">
+        <p class="px-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Konten Website</p>
+      </div>
+      <nav id="sidebar-nav" class="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+        <button
+          data-tab="packages"
+          type="button"
+          class="tab-btn active-tab flex w-full cursor-pointer items-center gap-3 rounded-xl bg-emerald-500/15 px-3.5 py-2.5 text-left text-sm font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition"
+        >
+          <span class="text-base">📦</span>
+          <span class="flex-1">Tour Packages</span>
+        </button>
+        <button
+          data-tab="settings"
+          type="button"
+          class="tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
+        >
+          <span class="text-base">⚙️</span>
+          <span class="flex-1">Site Settings</span>
+        </button>
+        <button
+          data-tab="gallery"
+          type="button"
+          class="tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
+        >
+          <span class="text-base">🖼️</span>
+          <span class="flex-1">Gallery</span>
+        </button>
+        <button
+          data-tab="faq"
+          type="button"
+          class="tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
+        >
+          <span class="text-base">❓</span>
+          <span class="flex-1">FAQ</span>
+        </button>
+        <button
+          data-tab="testimonials"
+          type="button"
+          class="tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
+        >
+          <span class="text-base">💬</span>
+          <span class="flex-1">Testimonials</span>
+        </button>
+        <button
+          data-tab="about"
+          type="button"
+          class="tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100"
+        >
+          <span class="text-base">ℹ️</span>
+          <span class="flex-1">About Us</span>
+        </button>
       </nav>
-      <div class="p-4 border-t border-slate-800">
-        <a href="../" class="block text-center py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition shadow">Kembali ke Website</a>
+
+      <!-- Sidebar Footer -->
+      <div class="flex flex-col gap-2 border-t border-slate-800/80 p-4">
+        <a
+          href="https://adiarthaputra.github.io/jayaprana_adventure/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white"
+        >
+          <span>Lihat Live GitHub Pages</span>
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+        <a
+          href={homeUrl}
+          class="flex items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+        >
+          <span>← Kembali ke Website</span>
+        </a>
       </div>
     </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 flex flex-col overflow-hidden bg-slate-100">
-      <header class="bg-white px-4 md:px-8 py-4 flex justify-between items-center border-b border-slate-200 shadow-sm relative z-20">
-        <div class="flex items-center gap-3">
-          <!-- Tombol Buka Sidebar (Hanya di Mobile) -->
-          <button id="btn-open-sidebar" class="md:hidden p-2 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    <!-- Main Workspace -->
+    <main class="flex flex-1 flex-col overflow-hidden">
+      <!-- Top Header -->
+      <header class="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 py-3.5 backdrop-blur-md md:px-8">
+        <div class="flex min-w-0 items-center gap-3">
+          <button
+            id="btn-open-sidebar"
+            type="button"
+            aria-label="Buka sidebar"
+            class="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-600 transition hover:bg-slate-100 md:hidden"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
           </button>
-          <h2 id="page-title" class="text-lg md:text-xl font-bold text-slate-700 truncate">Manage Tour Packages</h2>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2.5">
+              <h1 id="page-title" class="truncate text-lg font-bold tracking-tight text-slate-900 md:text-xl">
+                Tour Packages
+              </h1>
+              <span
+                id="dirty-badge"
+                class="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800"
+              >
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                Draf belum disimpan
+              </span>
+            </div>
+            <div class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+              <span id="file-path-label" class="truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                src/data/singlepackage.json
+              </span>
+              <span class="hidden sm:inline">•</span>
+              <span id="item-count-label" class="hidden sm:inline">Memuat...</span>
+            </div>
+          </div>
         </div>
-        <div class="flex items-center gap-2 md:gap-4">
-          <button id="btn-add" style="display:none;" class="px-3 py-2 md:px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold rounded-lg shadow transition">+ Add New</button>
-          <button id="btn-logout" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs md:text-sm font-bold rounded-lg transition cursor-pointer">🔒 Logout</button>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <button
+            id="btn-preview-json"
+            type="button"
+            title="Lihat struktur JSON"
+            class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            {`{ } JSON`}
+          </button>
+          <button
+            id="btn-add"
+            type="button"
+            class="hidden cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 md:px-4"
+          >
+            <span>+ Tambah Item</span>
+          </button>
+          <button
+            id="btn-logout"
+            type="button"
+            class="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600"
+          >
+            Logout
+          </button>
         </div>
       </header>
-      
-      <div class="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 pb-28">
-        <div id="status-msg" class="hidden p-4 rounded-lg text-sm font-medium"></div>
-        <div id="form-container" class="flex flex-col gap-4">
-          <p class="text-slate-500 italic">Memuat data terbaru langsung dari GitHub...</p>
+
+      <!-- Scrollable Editor Area -->
+      <div class="flex-1 overflow-y-auto p-4 pb-28 md:p-8">
+        <div class="mx-auto flex max-w-5xl flex-col gap-5">
+          <!-- Toolbar Filter & Collapse (khusus Array) -->
+          <div
+            id="array-toolbar"
+            class="hidden flex-col justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center"
+          >
+            <div class="relative flex-1 sm:max-w-sm">
+              <svg
+                class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Cari paket, judul, harga, atau teks..."
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-expand-all"
+                type="button"
+                class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Buka Semua
+              </button>
+              <button
+                id="btn-collapse-all"
+                type="button"
+                class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Lipat Semua
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Cards Container -->
+          <div id="form-container" class="flex flex-col gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+              <div class="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></div>
+              <p class="mt-3 text-sm font-medium text-slate-500">Mengambil data terbaru dari GitHub...</p>
+            </div>
+          </div>
         </div>
-        
-        <!-- Footer Tombol Simpan yang Responsif -->
-        <div class="fixed bottom-0 right-0 w-full md:w-[calc(100%-16rem)] bg-white/90 backdrop-blur-md px-4 md:px-8 py-4 border-t border-slate-200 flex justify-end shadow-lg z-30">
-          <button id="btn-save" class="w-full md:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold rounded-lg shadow-md transition flex justify-center items-center gap-2 cursor-pointer">💾 Simpan Perubahan</button>
+      </div>
+
+      <!-- Sticky Bottom Action Bar -->
+      <div class="fixed bottom-0 right-0 z-30 flex w-full items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3.5 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.08)] backdrop-blur-md md:w-[calc(100%-17rem)] md:px-8">
+        <div class="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
+          <kbd class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600">
+            Ctrl + S
+          </kbd>
+          <span>untuk langsung commit perubahan ke GitHub</span>
+        </div>
+
+        <div class="flex w-full items-center justify-end gap-2.5 sm:w-auto">
+          <button
+            id="btn-reset"
+            type="button"
+            disabled
+            class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 md:text-sm"
+          >
+            Reset Draf
+          </button>
+          <button
+            id="btn-save"
+            type="button"
+            class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-400 sm:flex-initial md:text-sm"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Simpan Perubahan</span>
+          </button>
         </div>
       </div>
     </main>
 
     <script>
-      // Elemen DOM
-      const tabs = document.querySelectorAll('#sidebar-nav button') as NodeListOf<HTMLButtonElement>;
+      const githubOwner = 'adiarthaputra';
+      const githubRepo = 'jayaprana_adventure';
+
+      const tabButtons = document.querySelectorAll('.tab-btn') as NodeListOf<HTMLButtonElement>;
       const pageTitle = document.getElementById('page-title') as HTMLHeadingElement;
+      const filePathLabel = document.getElementById('file-path-label') as HTMLSpanElement;
+      const itemCountLabel = document.getElementById('item-count-label') as HTMLSpanElement;
       const formContainer = document.getElementById('form-container') as HTMLDivElement;
       const btnSave = document.getElementById('btn-save') as HTMLButtonElement;
+      const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
       const btnAdd = document.getElementById('btn-add') as HTMLButtonElement;
-      const statusMsg = document.getElementById('status-msg') as HTMLDivElement;
-      
+      const btnPreviewJson = document.getElementById('btn-preview-json') as HTMLButtonElement;
+      const dirtyBadge = document.getElementById('dirty-badge') as HTMLSpanElement;
+      const arrayToolbar = document.getElementById('array-toolbar') as HTMLDivElement;
+      const searchInput = document.getElementById('search-input') as HTMLInputElement;
+      const btnExpandAll = document.getElementById('btn-expand-all') as HTMLButtonElement;
+      const btnCollapseAll = document.getElementById('btn-collapse-all') as HTMLButtonElement;
+      const toastContainer = document.getElementById('toast-container') as HTMLDivElement;
+
       const authModal = document.getElementById('auth-modal') as HTMLDivElement;
       const modalTokenInput = document.getElementById('modal-token') as HTMLInputElement;
+      const btnToggleToken = document.getElementById('btn-toggle-token') as HTMLButtonElement;
       const btnLogin = document.getElementById('btn-login') as HTMLButtonElement;
       const loginError = document.getElementById('login-error') as HTMLParagraphElement;
       const btnLogout = document.getElementById('btn-logout') as HTMLButtonElement;
 
-      // Sidebar Responsif Kontrol
+      const confirmModal = document.getElementById('confirm-modal') as HTMLDivElement;
+      const confirmTitle = document.getElementById('confirm-title') as HTMLHeadingElement;
+      const confirmDesc = document.getElementById('confirm-desc') as HTMLParagraphElement;
+      const btnCancelDelete = document.getElementById('btn-cancel-delete') as HTMLButtonElement;
+      const btnConfirmDelete = document.getElementById('btn-confirm-delete') as HTMLButtonElement;
+
+      const jsonModal = document.getElementById('json-modal') as HTMLDivElement;
+      const jsonModalSubtitle = document.getElementById('json-modal-subtitle') as HTMLParagraphElement;
+      const jsonPreviewCode = document.getElementById('json-preview-code') as HTMLPreElement;
+      const btnCopyJson = document.getElementById('btn-copy-json') as HTMLButtonElement;
+      const btnCloseJson = document.getElementById('btn-close-json') as HTMLButtonElement;
+
       const sidebar = document.getElementById('sidebar') as HTMLElement;
       const sidebarOverlay = document.getElementById('sidebar-overlay') as HTMLDivElement;
       const btnOpenSidebar = document.getElementById('btn-open-sidebar') as HTMLButtonElement;
       const btnCloseSidebar = document.getElementById('btn-close-sidebar') as HTMLButtonElement;
 
-      function toggleSidebar() {
+      let currentTab = 'packages';
+      let currentData: any = null;
+      let originalSnapshot = '';
+      let currentSha = '';
+      let isDirty = false;
+      let collapsedCards = new Set<number>();
+      let pendingConfirmAction: (() => void) | null = null;
+      let githubToken = sessionStorage.getItem('admin_session_token') || '';
+
+      const tabLabels: Record<string, string> = {
+        packages: 'Tour Packages',
+        settings: 'Site Settings',
+        gallery: 'Gallery',
+        faq: 'FAQ',
+        testimonials: 'Testimonials',
+        about: 'About Us',
+      };
+
+      function showToast(message: string, type: 'success' | 'error' | 'info' = 'success') {
+        const toast = document.createElement('div');
+        const styles = {
+          success: 'border-emerald-200 bg-white text-slate-800 shadow-lg',
+          error: 'border-rose-200 bg-rose-50 text-rose-900 shadow-lg',
+          info: 'border-slate-200 bg-white text-slate-800 shadow-lg',
+        };
+        const dotStyles = {
+          success: 'bg-emerald-500',
+          error: 'bg-rose-500',
+          info: 'bg-blue-500',
+        };
+
+        toast.className = `pointer-events-auto flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs font-semibold transition-all duration-300 ${styles[type]}`;
+        toast.innerHTML = `
+          <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full ${dotStyles[type]}"></span>
+          <span class="leading-relaxed">${message}</span>
+        `;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-x-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 4200);
+      }
+
+      function setDirty(value: boolean) {
+        isDirty = value;
+        dirtyBadge.classList.toggle('hidden', !value);
+        dirtyBadge.classList.toggle('inline-flex', value);
+        btnReset.disabled = !value;
+      }
+
+      function getJsonFilePath(tab: string) {
+        const map: Record<string, string> = {
+          packages: 'singlepackage',
+          settings: 'siteSettings',
+        };
+        return `src/data/${map[tab] || tab}.json`;
+      }
+
+      function encodeBase64Utf8(str: string): string {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary);
+      }
+
+      function decodeBase64Utf8(base64: string): string {
+        const clean = base64.replace(/\n/g, '');
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+      }
+
+      function openConfirm(title: string, desc: string, onConfirm: () => void) {
+        confirmTitle.textContent = title;
+        confirmDesc.textContent = desc;
+        pendingConfirmAction = onConfirm;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        pendingConfirmAction = null;
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      }
+
+      btnCancelDelete.addEventListener('click', closeConfirm);
+      btnConfirmDelete.addEventListener('click', () => {
+        if (pendingConfirmAction) pendingConfirmAction();
+        closeConfirm();
+      });
+
+      function toggleSidebar(forceClose = false) {
+        if (forceClose) {
+          sidebar.classList.add('-translate-x-full');
+          sidebarOverlay.classList.add('hidden');
+          return;
+        }
         sidebar.classList.toggle('-translate-x-full');
         sidebarOverlay.classList.toggle('hidden');
       }
 
-      btnOpenSidebar.addEventListener('click', toggleSidebar);
-      btnCloseSidebar.addEventListener('click', toggleSidebar);
-      sidebarOverlay.addEventListener('click', toggleSidebar);
+      btnOpenSidebar.addEventListener('click', () => toggleSidebar());
+      btnCloseSidebar.addEventListener('click', () => toggleSidebar(true));
+      sidebarOverlay.addEventListener('click', () => toggleSidebar(true));
 
-      let currentTab = 'packages';
-      let currentData: any = null;
-      let currentSha: string = '';
-      let githubToken = sessionStorage.getItem('admin_session_token') || '';
-
-      const githubOwner = 'adiarthaputra';
-      const githubRepo = 'jayaprana_adventure';
-
-      if (githubToken) {
-        authModal.classList.add('hidden');
-        loadData(currentTab);
-      } else {
-        authModal.classList.remove('hidden');
+      function formatFieldLabel(key: string) {
+        if (key === 'slug') return 'Slug URL';
+        return key
+          .replace(/([A-Z])/g, ' $1')
+          .replace(/^./, (s) => s.toUpperCase())
+          .trim();
       }
+
+      function isImageField(key: string) {
+        const lower = key.toLowerCase();
+        return (
+          key === 'image' ||
+          key === 'url' ||
+          key === 'heroImages' ||
+          lower.includes('image') ||
+          lower.includes('images')
+        );
+      }
+
+      function renderImagePreviews(container: HTMLElement, urls: string[]) {
+        container.innerHTML = '';
+        const cleanUrls = urls
+          .map((u) => String(u || '').trim())
+          .filter((u) => u && !u.toLowerCase().includes('wa.me'));
+
+        if (cleanUrls.length === 0) return;
+
+        cleanUrls.forEach((src, i) => {
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs';
+
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = `Preview ${i + 1}`;
+          img.className = 'h-24 w-36 object-cover transition duration-300 group-hover:scale-105';
+          img.onerror = () => thumbWrap.remove();
+
+          thumbWrap.appendChild(img);
+          container.appendChild(thumbWrap);
+        });
+      }
+
+      // Interactive List Builder untuk Array String (itinerary, whatToBring, details, heroImages)
+      function createArrayListEditor(
+        key: string,
+        arr: string[],
+        onChange: (nextArr: string[]) => void,
+        previewBox: HTMLDivElement | null
+      ) {
+        const listWrap = document.createElement('div');
+        listWrap.className = 'flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3';
+
+        function sync() {
+          onChange(arr);
+          setDirty(true);
+          if (previewBox && isImageField(key)) {
+            renderImagePreviews(previewBox, arr);
+          }
+        }
+
+        function redrawRows() {
+          listWrap.innerHTML = '';
+
+          arr.forEach((line, rowIdx) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-1.5';
+
+            const badge = document.createElement('span');
+            badge.className = 'w-6 shrink-0 text-center font-mono text-[11px] font-medium text-slate-400';
+            badge.textContent = `${rowIdx + 1}.`;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = line;
+            input.placeholder = isImageField(key) ? 'https://...' : 'Isi item...';
+            input.className =
+              'min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15';
+            input.addEventListener('input', () => {
+              arr[rowIdx] = input.value;
+              sync();
+            });
+
+            const btnUp = document.createElement('button');
+            btnUp.type = 'button';
+            btnUp.title = 'Geser ke atas';
+            btnUp.textContent = '↑';
+            btnUp.disabled = rowIdx === 0;
+            btnUp.className =
+              'cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30';
+            btnUp.onclick = () => {
+              [arr[rowIdx - 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx - 1]];
+              sync();
+              redrawRows();
+            };
+
+            const btnDown = document.createElement('button');
+            btnDown.type = 'button';
+            btnDown.title = 'Geser ke bawah';
+            btnDown.textContent = '↓';
+            btnDown.disabled = rowIdx === arr.length - 1;
+            btnDown.className =
+              'cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30';
+            btnDown.onclick = () => {
+              [arr[rowIdx + 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx + 1]];
+              sync();
+              redrawRows();
+            };
+
+            const btnDel = document.createElement('button');
+            btnDel.type = 'button';
+            btnDel.title = 'Hapus baris';
+            btnDel.textContent = '✕';
+            btnDel.className =
+              'cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-rose-500 hover:border-rose-200 hover:bg-rose-50';
+            btnDel.onclick = () => {
+              arr.splice(rowIdx, 1);
+              sync();
+              redrawRows();
+            };
+
+            row.appendChild(badge);
+            row.appendChild(input);
+            row.appendChild(btnUp);
+            row.appendChild(btnDown);
+            row.appendChild(btnDel);
+            listWrap.appendChild(row);
+          });
+
+          const btnAddRow = document.createElement('button');
+          btnAddRow.type = 'button';
+          btnAddRow.className =
+            'mt-1 inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80';
+          btnAddRow.textContent = '+ Tambah Baris';
+          btnAddRow.onclick = () => {
+            arr.push('');
+            sync();
+            redrawRows();
+            const inputs = listWrap.querySelectorAll('input');
+            inputs[inputs.length - 1]?.focus();
+          };
+          listWrap.appendChild(btnAddRow);
+        }
+
+        redrawRows();
+        return listWrap;
+      }
+
+      function createFieldElement(
+        key: string,
+        value: any,
+        onChange: (nextVal: any) => void,
+        extraOnInput?: (nextVal: any) => void
+      ) {
+        const isArray = Array.isArray(value);
+        const isLongText =
+          typeof value === 'string' &&
+          (value.length > 55 || ['description', 'text', 'subtitle', 'heroSubtitle'].includes(key));
+        const fullWidth = isArray || isLongText || isImageField(key) || key.toLowerCase().includes('url');
+
+        const wrap = document.createElement('div');
+        wrap.className = fullWidth ? 'col-span-1 md:col-span-2 flex flex-col gap-1.5' : 'flex flex-col gap-1.5';
+
+        const labelRow = document.createElement('div');
+        labelRow.className = 'flex items-center justify-between';
+
+        const label = document.createElement('label');
+        label.className = 'text-xs font-semibold text-slate-700';
+        label.textContent = formatFieldLabel(key);
+        labelRow.appendChild(label);
+
+        if (key === 'slug') {
+          const hint = document.createElement('span');
+          hint.className = 'font-mono text-[11px] text-slate-400';
+          hint.textContent = 'tanpa spasi, huruf kecil';
+          labelRow.appendChild(hint);
+        }
+
+        wrap.appendChild(labelRow);
+
+        let previewBox: HTMLDivElement | null = null;
+        if (isImageField(key)) {
+          previewBox = document.createElement('div');
+          previewBox.className = 'mt-1.5 flex flex-wrap gap-2.5';
+        }
+
+        if (isArray) {
+          const listEditor = createArrayListEditor(key, value, onChange, previewBox);
+          wrap.appendChild(listEditor);
+        } else if (isLongText) {
+          const textarea = document.createElement('textarea');
+          textarea.className =
+            'min-h-[96px] w-full rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-sm leading-relaxed text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10';
+          textarea.value = value ?? '';
+          textarea.addEventListener('input', () => {
+            onChange(textarea.value);
+            extraOnInput?.(textarea.value);
+            setDirty(true);
+          });
+          wrap.appendChild(textarea);
+        } else {
+          const input = document.createElement('input');
+          const isNum = typeof value === 'number';
+          input.type = isNum ? 'number' : 'text';
+          input.className = `w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 ${
+            key === 'slug' || key.toLowerCase().includes('url') ? 'font-mono text-xs' : ''
+          }`;
+          input.value = value ?? '';
+          input.addEventListener('input', () => {
+            const parsed = isNum ? Number(input.value) : input.value;
+            onChange(parsed);
+            extraOnInput?.(parsed);
+            setDirty(true);
+            if (previewBox && isImageField(key) && typeof parsed === 'string') {
+              renderImagePreviews(previewBox, [parsed]);
+            }
+          });
+          wrap.appendChild(input);
+        }
+
+        if (previewBox) {
+          renderImagePreviews(previewBox, isArray ? value : [value]);
+          wrap.appendChild(previewBox);
+        }
+
+        return wrap;
+      }
+
+      function renderPackagesSubEditor(pkgItem: any) {
+        if (!Array.isArray(pkgItem.packages)) {
+          pkgItem.packages = [];
+        }
+
+        const box = document.createElement('div');
+        box.className = 'col-span-1 md:col-span-2 mt-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-4';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'mb-3.5 flex items-center justify-between gap-2';
+        topBar.innerHTML = `
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-700">Varian Harga & Kapasitas</p>
+            <p class="text-[11px] text-slate-500">${pkgItem.packages.length} opsi paket tersedia</p>
+          </div>
+        `;
+
+        const btnAddVariant = document.createElement('button');
+        btnAddVariant.type = 'button';
+        btnAddVariant.textContent = '+ Tambah Varian';
+        btnAddVariant.className =
+          'cursor-pointer rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-emerald-700';
+        btnAddVariant.onclick = () => {
+          pkgItem.packages.push({
+            type: 'Single',
+            discountedPrice: '350K',
+            details: ['Price for 1 person'],
+            bookNowUrl: 'https://wa.me/6285111248244',
+          });
+          setDirty(true);
+          renderForm(currentData);
+        };
+        topBar.appendChild(btnAddVariant);
+        box.appendChild(topBar);
+
+        if (pkgItem.packages.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-400';
+          empty.textContent = 'Belum ada varian harga. Klik "+ Tambah Varian" di atas.';
+          box.appendChild(empty);
+          return box;
+        }
+
+        const variantsList = document.createElement('div');
+        variantsList.className = 'flex flex-col gap-3';
+
+        pkgItem.packages.forEach((variant: any, vIdx: number) => {
+          const vCard = document.createElement('div');
+          vCard.className = 'rounded-xl border border-slate-200 bg-white p-4 shadow-2xs';
+
+          const vHeader = document.createElement('div');
+          vHeader.className = 'mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5';
+          vHeader.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">#${vIdx + 1}</span>
+              <span class="text-xs font-bold text-slate-800">${variant.type || 'Varian Baru'}</span>
+              ${variant.discountedPrice ? `<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">IDR ${variant.discountedPrice}</span>` : ''}
+            </div>
+          `;
+
+          const btnDelVariant = document.createElement('button');
+          btnDelVariant.type = 'button';
+          btnDelVariant.textContent = 'Hapus Varian';
+          btnDelVariant.className =
+            'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50';
+          btnDelVariant.onclick = () => {
+            pkgItem.packages.splice(vIdx, 1);
+            setDirty(true);
+            renderForm(currentData);
+          };
+          vHeader.appendChild(btnDelVariant);
+          vCard.appendChild(vHeader);
+
+          const vGrid = document.createElement('div');
+          vGrid.className = 'grid grid-cols-1 gap-3 md:grid-cols-2';
+
+          for (const vKey in variant) {
+            vGrid.appendChild(
+              createFieldElement(vKey, variant[vKey], (val) => {
+                variant[vKey] = val;
+              })
+            );
+          }
+
+          vCard.appendChild(vGrid);
+          variantsList.appendChild(vCard);
+        });
+
+        box.appendChild(variantsList);
+        return box;
+      }
+
+      function renderForm(data: any) {
+        formContainer.innerHTML = '';
+        currentData = data;
+
+        const isArr = Array.isArray(data);
+        btnAdd.classList.toggle('hidden', !isArr);
+        btnAdd.classList.toggle('inline-flex', isArr);
+        arrayToolbar.classList.toggle('hidden', !isArr);
+        arrayToolbar.classList.toggle('flex', isArr);
+
+        if (isArr) {
+          const query = searchInput.value.trim().toLowerCase();
+          itemCountLabel.textContent = `${data.length} item`;
+
+          if (data.length === 0) {
+            formContainer.innerHTML =
+              '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Belum ada data. Klik <strong>+ Tambah Item</strong> untuk mulai membuat konten.</div>';
+            return;
+          }
+
+          const indexed = data.map((item: any, idx: number) => ({ item, idx }));
+          const visible = query
+            ? indexed.filter(({ item }: { item: any }) =>
+                JSON.stringify(item).toLowerCase().includes(query)
+              )
+            : indexed;
+
+          if (visible.length === 0) {
+            formContainer.innerHTML =
+              '<div class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Tidak ada item yang cocok dengan kata kunci pencarian.</div>';
+            return;
+          }
+
+          visible.forEach(({ item, idx }: { item: any; idx: number }) => {
+            const isCollapsed = collapsedCards.has(idx);
+            const card = document.createElement('div');
+            card.className = 'overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-slate-300';
+
+            const headerCard = document.createElement('div');
+            headerCard.className =
+              'flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 px-5 py-3.5 border-b border-slate-100';
+
+            const leftHeader = document.createElement('button');
+            leftHeader.type = 'button';
+            leftHeader.className = 'flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left';
+
+            const identifier =
+              item.title || item.question || item.name || item.alt || `Item #${idx + 1}`;
+            const subBadge = item.slug
+              ? `/${item.slug}`
+              : Array.isArray(item.packages)
+                ? `${item.packages.length} varian`
+                : `#${idx + 1}`;
+
+            const chevron = document.createElement('span');
+            chevron.className = `flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs text-slate-500 transition-transform ${
+              isCollapsed ? '' : 'rotate-90'
+            }`;
+            chevron.textContent = '▶';
+
+            const titleWrap = document.createElement('div');
+            titleWrap.className = 'min-w-0 flex-1';
+
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'truncate text-sm font-bold text-slate-900 md:text-base';
+            titleEl.textContent = identifier;
+
+            const metaEl = document.createElement('p');
+            metaEl.className = 'truncate font-mono text-[11px] text-slate-400';
+            metaEl.textContent = subBadge;
+
+            titleWrap.appendChild(titleEl);
+            titleWrap.appendChild(metaEl);
+            leftHeader.appendChild(chevron);
+            leftHeader.appendChild(titleWrap);
+
+            leftHeader.onclick = () => {
+              if (collapsedCards.has(idx)) collapsedCards.delete(idx);
+              else collapsedCards.add(idx);
+              renderForm(currentData);
+            };
+
+            const actionsWrap = document.createElement('div');
+            actionsWrap.className = 'flex shrink-0 items-center gap-1.5';
+
+            const btnDuplicate = document.createElement('button');
+            btnDuplicate.type = 'button';
+            btnDuplicate.title = 'Duplikat item ini';
+            btnDuplicate.textContent = 'Duplikat';
+            btnDuplicate.className =
+              'cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100';
+            btnDuplicate.onclick = () => {
+              const clone = JSON.parse(JSON.stringify(item));
+              if (clone.title) clone.title = `${clone.title} (Copy)`;
+              if (clone.slug) {
+                clone.slug = `${clone.slug}-copy`;
+                if ('moreInfoUrl' in clone) clone.moreInfoUrl = `/${clone.slug}`;
+              }
+              currentData.splice(idx + 1, 0, clone);
+              setDirty(true);
+              renderForm(currentData);
+              showToast('Item berhasil diduplikat ke draf.', 'info');
+            };
+
+            const btnDelete = document.createElement('button');
+            btnDelete.type = 'button';
+            btnDelete.textContent = 'Hapus';
+            btnDelete.className =
+              'cursor-pointer rounded-lg border border-rose-200/80 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100';
+            btnDelete.onclick = () => {
+              openConfirm(
+                'Hapus Item dari Draf?',
+                `Item "${identifier}" akan dihapus dari draf. Perubahan baru permanen setelah klik Simpan Perubahan.`,
+                () => {
+                  currentData.splice(idx, 1);
+                  collapsedCards.clear();
+                  setDirty(true);
+                  renderForm(currentData);
+                  showToast('Item dihapus dari draf.', 'info');
+                }
+              );
+            };
+
+            actionsWrap.appendChild(btnDuplicate);
+            actionsWrap.appendChild(btnDelete);
+            headerCard.appendChild(leftHeader);
+            headerCard.appendChild(actionsWrap);
+            card.appendChild(headerCard);
+
+            if (!isCollapsed) {
+              const grid = document.createElement('div');
+              grid.className = 'grid grid-cols-1 gap-4 p-5 md:grid-cols-2 md:p-6';
+
+              for (const key in item) {
+                if (key === 'packages') continue;
+
+                grid.appendChild(
+                  createFieldElement(
+                    key,
+                    item[key],
+                    (val) => {
+                      currentData[idx][key] = val;
+                    },
+                    (val) => {
+                      if (key === 'title' || key === 'question' || key === 'name') {
+                        titleEl.textContent = String(val || `Item #${idx + 1}`);
+                      }
+                      if (currentTab === 'packages' && key === 'slug') {
+                        const cleanSlug = String(val).replace(/^\/+/, '');
+                        currentData[idx].moreInfoUrl = `/${cleanSlug}`;
+                        metaEl.textContent = `/${cleanSlug}`;
+                      }
+                    }
+                  )
+                );
+              }
+
+              if (currentTab === 'packages') {
+                grid.appendChild(renderPackagesSubEditor(currentData[idx]));
+              }
+
+              card.appendChild(grid);
+            }
+
+            formContainer.appendChild(card);
+          });
+        } else {
+          itemCountLabel.textContent = 'Konfigurasi tunggal';
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs md:p-6';
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 gap-5 md:grid-cols-2';
+
+          for (const key in data) {
+            grid.appendChild(
+              createFieldElement(key, data[key], (val) => {
+                currentData[key] = val;
+              })
+            );
+          }
+
+          card.appendChild(grid);
+          formContainer.appendChild(card);
+        }
+      }
+
+      btnExpandAll.addEventListener('click', () => {
+        collapsedCards.clear();
+        if (currentData) renderForm(currentData);
+      });
+
+      btnCollapseAll.addEventListener('click', () => {
+        if (Array.isArray(currentData)) {
+          currentData.forEach((_: any, i: number) => collapsedCards.add(i));
+          renderForm(currentData);
+        }
+      });
+
+      searchInput.addEventListener('input', () => {
+        if (currentData) renderForm(currentData);
+      });
+
+      btnPreviewJson.addEventListener('click', () => {
+        if (!currentData) return;
+        jsonModalSubtitle.textContent = getJsonFilePath(currentTab);
+        jsonPreviewCode.textContent = JSON.stringify(currentData, null, 2);
+        jsonModal.classList.remove('hidden');
+        jsonModal.classList.add('flex');
+      });
+
+      btnCloseJson.addEventListener('click', () => {
+        jsonModal.classList.add('hidden');
+        jsonModal.classList.remove('flex');
+      });
+
+      btnCopyJson.addEventListener('click', async () => {
+        if (!currentData) return;
+        await navigator.clipboard.writeText(JSON.stringify(currentData, null, 2));
+        showToast('JSON berhasil disalin ke clipboard.', 'success');
+      });
+
+      btnReset.addEventListener('click', () => {
+        if (!originalSnapshot) return;
+        openConfirm(
+          'Batalkan Perubahan Draf?',
+          'Semua perubahan yang belum disimpan di tab ini akan dikembalikan ke versi terakhir di GitHub.',
+          () => {
+            currentData = JSON.parse(originalSnapshot);
+            setDirty(false);
+            renderForm(currentData);
+            showToast('Draf dikembalikan ke versi awal.', 'info');
+          }
+        );
+      });
+
+      btnAdd.addEventListener('click', () => {
+        if (!Array.isArray(currentData)) return;
+
+        if (currentTab === 'packages') {
+          currentData.unshift({
+            slug: 'paket-wisata-baru',
+            title: 'PAKET WISATA BARU',
+            image:
+              'https://images.unsplash.com/photo-1541625602330-2277a4c46182?q=80&w=800&auto=format&fit=crop',
+            itinerary: ['08:00 - Pick up from your hotel'],
+            whatToBring: ['Comfortable shoes'],
+            moreInfoUrl: '/paket-wisata-baru',
+            packages: [
+              {
+                type: 'Single',
+                discountedPrice: '350K',
+                details: ['Price for 1 person'],
+                bookNowUrl: 'https://wa.me/6285111248244',
+              },
+            ],
+          });
+        } else if (currentTab === 'gallery') {
+          currentData.unshift({
+            id: Date.now(),
+            url: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=800&auto=format&fit=crop',
+            alt: 'Foto baru',
+          });
+        } else if (currentData.length === 0) {
+          currentData.unshift({ title: 'Item Baru', description: 'Deskripsi...' });
+        } else {
+          const template = JSON.parse(JSON.stringify(currentData[0]));
+          for (const key in template) {
+            if (typeof template[key] === 'string') template[key] = 'Teks baru...';
+            else if (typeof template[key] === 'number') template[key] = 0;
+            else if (Array.isArray(template[key])) template[key] = ['Poin 1'];
+          }
+          currentData.unshift(template);
+        }
+
+        collapsedCards.delete(0);
+        setDirty(true);
+        renderForm(currentData);
+        showToast('Item baru ditambahkan di urutan teratas.', 'success');
+      });
+
+      async function loadData(tab: string) {
+        currentTab = tab;
+        collapsedCards.clear();
+        const filePath = getJsonFilePath(tab);
+        pageTitle.textContent = tabLabels[tab] || tab;
+        filePathLabel.textContent = filePath;
+        formContainer.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+            <div class="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></div>
+            <p class="mt-3 text-sm font-medium text-slate-500">Mengambil ${filePath} dari GitHub...</p>
+          </div>
+        `;
+        btnSave.disabled = true;
+        setDirty(false);
+
+        const apiUrl = `https://api.github.com/repos/${githubOwner}/${githubRepo}/contents/${filePath}`;
+
+        try {
+          const headers: Record<string, string> = {};
+          if (githubToken) headers.Authorization = `Bearer ${githubToken}`;
+
+          const res = await fetch(apiUrl, { headers });
+          if (!res.ok) {
+            throw new Error('Gagal mengambil data dari GitHub API. Periksa token atau path file.');
+          }
+
+          const fileData = await res.json();
+          currentSha = fileData.sha;
+          const jsonString = decodeBase64Utf8(fileData.content);
+          const parsed = JSON.parse(jsonString);
+          originalSnapshot = JSON.stringify(parsed);
+
+          renderForm(parsed);
+        } catch (err: any) {
+          formContainer.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-medium text-rose-700">Gagal memuat data: ${err.message}</div>`;
+        } finally {
+          btnSave.disabled = false;
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextTab = btn.dataset.tab;
+          if (!nextTab || nextTab === currentTab) return;
+
+          const switchTab = () => {
+            tabButtons.forEach((t) => {
+              t.className =
+                'tab-btn flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-slate-900 hover:text-slate-100';
+            });
+            btn.className =
+              'tab-btn active-tab flex w-full cursor-pointer items-center gap-3 rounded-xl bg-emerald-500/15 px-3.5 py-2.5 text-left text-sm font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition';
+
+            searchInput.value = '';
+            loadData(nextTab);
+
+            if (window.innerWidth < 768) {
+              toggleSidebar(true);
+            }
+          };
+
+          if (isDirty) {
+            openConfirm(
+              'Buang Perubahan Belum Disimpan?',
+              'Kamu memiliki draf perubahan di tab ini. Pindah tab akan membuang perubahan tersebut.',
+              switchTab
+            );
+            return;
+          }
+
+          switchTab();
+        });
+      });
+
+      btnToggleToken.addEventListener('click', () => {
+        const isPass = modalTokenInput.type === 'password';
+        modalTokenInput.type = isPass ? 'text' : 'password';
+        btnToggleToken.textContent = isPass ? 'Sembunyikan' : 'Lihat';
+      });
 
       btnLogin.addEventListener('click', async () => {
         const token = modalTokenInput.value.trim();
         if (!token) {
-          loginError.textContent = 'Token tidak boleh kosong!';
+          loginError.textContent = 'Token tidak boleh kosong.';
           loginError.classList.remove('hidden');
           return;
         }
 
-        btnLogin.textContent = "Memverifikasi...";
+        btnLogin.textContent = 'Memverifikasi token...';
         btnLogin.setAttribute('disabled', 'true');
 
         try {
           const res = await fetch(`https://api.github.com/repos/${githubOwner}/${githubRepo}`, {
-            headers: { 'Authorization': `token ${token}` }
+            headers: { Authorization: `Bearer ${token}` },
           });
 
-          if (!res.ok) throw new Error('Token tidak valid atau tidak memiliki akses ke repository!');
+          if (!res.ok) {
+            throw new Error('Token tidak valid atau tidak memiliki izin ke repositori.');
+          }
 
           sessionStorage.setItem('admin_session_token', token);
           githubToken = token;
           authModal.classList.add('hidden');
           loginError.classList.add('hidden');
           modalTokenInput.value = '';
-          
-          loadData(currentTab);
+
+          showToast('Berhasil masuk ke workspace.', 'success');
+          await loadData(currentTab);
         } catch (err: any) {
           loginError.textContent = err.message;
           loginError.classList.remove('hidden');
         } finally {
-          btnLogin.textContent = "Masuk ke Dashboard";
+          btnLogin.innerHTML = `
+            <span>Masuk ke Workspace</span>
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          `;
           btnLogin.removeAttribute('disabled');
         }
       });
@@ -165,341 +1314,82 @@
         location.reload();
       });
 
-      function showStatus(message: string, type: 'success' | 'error' = 'success') {
-        statusMsg.textContent = message;
-        statusMsg.className = type === 'success' 
-          ? 'p-4 rounded-lg text-sm font-medium bg-emerald-100 text-emerald-800 border border-emerald-200 block' 
-          : 'p-4 rounded-lg text-sm font-medium bg-rose-100 text-rose-800 border border-rose-200 block';
-        setTimeout(() => { statusMsg.className = 'hidden'; statusMsg.textContent = ''; }, 6000);
-      }
-
-      function renderForm(data: any) {
-        formContainer.innerHTML = '';
-        currentData = data;
-
-        if (Array.isArray(data)) {
-          btnAdd.style.display = 'block';
-        } else {
-          btnAdd.style.display = 'none';
+      async function saveChanges() {
+        if (!githubToken) {
+          showToast('Sesi habis, silakan login ulang.', 'error');
+          return;
+        }
+        if (currentData === null || currentData === undefined) {
+          showToast('Data masih kosong.', 'error');
+          return;
         }
 
-        if (Array.isArray(data)) {
-          if (data.length === 0) {
-            formContainer.innerHTML = '<p class="text-slate-500 italic">Belum ada item. Klik "+ Add New" di atas.</p>';
-            return;
-          }
-
-          data.forEach((item, index) => {
-            const card = document.createElement('div');
-            card.className = 'bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm mb-4 overflow-hidden';
-            
-            const headerCard = document.createElement('div');
-            headerCard.className = 'flex justify-between items-center mb-4 pb-3 border-b border-slate-100 gap-2';
-            
-            const identifier = item.title || item.question || item.name || item.alt || `Item #${index + 1}`;
-            headerCard.innerHTML = `<h3 class="font-bold text-slate-700 text-base md:text-lg truncate">${identifier}</h3>`;
-            
-            const btnDelete = document.createElement('button');
-            btnDelete.textContent = '🗑️ Hapus';
-            btnDelete.className = 'shrink-0 px-2 md:px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded transition cursor-pointer';
-            btnDelete.onclick = () => {
-              if (confirm(`Yakin ingin menghapus item ini?`)) {
-                currentData.splice(index, 1);
-                renderForm(currentData);
-                showStatus('Item dihapus dari draf. Klik "Simpan" untuk menerapkan!', 'success');
-              }
-            };
-            headerCard.appendChild(btnDelete);
-            card.appendChild(headerCard);
-            
-            const grid = document.createElement('div');
-            grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
-
-            for (const key in item) {
-              if (key === 'packages') continue;
-
-              const wrap = document.createElement('div');
-              const isFullWidth = key === 'description' || key === 'text' || key === 'image' || key === 'url' || key.toLowerCase().includes('url') || Array.isArray(item[key]);
-              wrap.className = isFullWidth ? 'col-span-1 md:col-span-2 flex flex-col gap-1.5' : 'flex flex-col gap-1.5';
-
-              const label = document.createElement('label');
-              label.className = 'text-xs font-bold text-slate-500 uppercase tracking-wider';
-              label.textContent = key === 'slug' ? 'Slug (Contoh: tour-baru tanpa spasi)' : key;
-
-              let input: any;
-
-              if (Array.isArray(item[key])) {
-                input = document.createElement('textarea');
-                input.className = 'w-full border border-slate-300 rounded-lg p-3 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none transition';
-                input.value = item[key].join('\n');
-                
-                input.addEventListener('input', (e: Event) => {
-                  const target = e.target as HTMLTextAreaElement;
-                  currentData[index][key] = target.value.split('\n');
-                });
-              } else if (typeof item[key] === 'string' && (item[key].length > 50 || key === 'description' || key === 'text')) {
-                input = document.createElement('textarea');
-                input.className = 'w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition min-h-[100px]';
-                input.value = item[key];
-                
-                input.addEventListener('input', (e: Event) => {
-                  const target = e.target as HTMLTextAreaElement;
-                  currentData[index][key] = target.value;
-                });
-              } else {
-                input = document.createElement('input');
-                input.type = typeof item[key] === 'number' ? 'number' : 'text';
-                input.className = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition';
-                input.value = item[key];
-
-                input.addEventListener('input', (e: Event) => {
-                  const target = e.target as HTMLInputElement;
-                  let val: any = target.value;
-                  if (input.type === 'number') val = Number(val);
-                  currentData[index][key] = val;
-
-                  if (currentTab === 'packages' && key === 'slug') {
-                    currentData[index]['moreInfoUrl'] = `/${val}`;
-                  }
-                });
-              }
-
-              wrap.appendChild(label);
-              wrap.appendChild(input);
-              
-              if (key === 'image' || key === 'url' || key.toLowerCase().includes('url')) {
-                 const preview = document.createElement('img');
-                 preview.src = item[key];
-                 preview.className = 'mt-2 h-24 w-auto rounded-lg object-cover border border-slate-300 shadow-sm';
-                 preview.onerror = () => preview.style.display = 'none';
-                 wrap.appendChild(preview);
-                 
-                 input.addEventListener('input', (e: Event) => {
-                    const target = e.target as HTMLInputElement;
-                    preview.src = target.value;
-                    preview.style.display = 'block';
-                 });
-              }
-
-              grid.appendChild(wrap);
-            }
-            card.appendChild(grid);
-            formContainer.appendChild(card);
-          });
-        } else {
-          const card = document.createElement('div');
-          card.className = 'bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm mb-4 overflow-hidden';
-          const grid = document.createElement('div');
-          grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
-
-          for (const key in data) {
-            const wrap = document.createElement('div');
-            const isFullWidth = key === 'description' || key === 'subtitle' || key === 'image' || key === 'url' || key === 'heroSubtitle';
-            wrap.className = isFullWidth ? 'col-span-1 md:col-span-2 flex flex-col gap-1.5' : 'flex flex-col gap-1.5';
-
-            const label = document.createElement('label');
-            label.className = 'text-xs font-bold text-slate-500 uppercase tracking-wider';
-            label.textContent = key;
-
-            let input: any;
-            if (Array.isArray(data[key])) {
-              input = document.createElement('textarea');
-              input.className = 'w-full border border-slate-300 rounded-lg p-3 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none transition';
-              input.value = data[key].join('\n');
-              input.addEventListener('input', (e: Event) => {
-                const target = e.target as HTMLTextAreaElement;
-                currentData[key] = target.value.split('\n');
-              });
-            } else if (typeof data[key] === 'string' && data[key].length > 50) {
-              input = document.createElement('textarea');
-              input.className = 'w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition min-h-[100px]';
-              input.value = data[key];
-              input.addEventListener('input', (e: Event) => {
-                const target = e.target as HTMLTextAreaElement;
-                currentData[key] = target.value;
-              });
-            } else {
-              input = document.createElement('input');
-              input.type = typeof data[key] === 'number' ? 'number' : 'text';
-              input.className = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition';
-              input.value = data[key];
-              input.addEventListener('input', (e: Event) => {
-                const target = e.target as HTMLInputElement;
-                let val: any = target.value;
-                if (input.type === 'number') val = Number(val);
-                currentData[key] = val;
-              });
-            }
-
-            wrap.appendChild(label);
-            wrap.appendChild(input);
-
-            if (key === 'image' || key === 'url' || key.toLowerCase().includes('url')) {
-               const preview = document.createElement('img');
-               preview.src = data[key];
-               preview.className = 'mt-2 h-24 w-auto rounded-lg object-cover border border-slate-300 shadow-sm';
-               preview.onerror = () => preview.style.display = 'none';
-               wrap.appendChild(preview);
-               
-               input.addEventListener('input', (e: Event) => {
-                  const target = e.target as HTMLInputElement;
-                  preview.src = target.value;
-                  preview.style.display = 'block';
-               });
-            }
-
-            grid.appendChild(wrap);
-          }
-          card.appendChild(grid);
-          formContainer.appendChild(card);
-        }
-      }
-
-      btnAdd.addEventListener('click', () => {
-        if (!Array.isArray(currentData)) return;
-
-        if (currentTab === 'packages') {
-          const newPackage = {
-            slug: "paket-wisata-baru",
-            title: "PAKET WISATA BARU",
-            image: "https://images.unsplash.com/photo-1541625602330-2277a4c46182?q=80&w=800&auto=format&fit=crop",
-            itinerary: ["08:00 - Penjemputan di hotel"],
-            whatToBring: ["Pakaian ganti"],
-            moreInfoUrl: "/paket-wisata-baru",
-            packages: [
-              {
-                type: "Single",
-                originalPrice: "IDR 500K",
-                discountedPrice: "350K",
-                details: ["Fasilitas 1 orang"],
-                bookNowUrl: "https://wa.me/6281337626262"
-              }
-            ]
-          };
-          currentData.push(newPackage);
-        } else if (currentTab === 'gallery') {
-          currentData.push({ id: Date.now(), url: "https://images.unsplash.com/...", alt: "Foto baru" });
-        } else {
-          if (currentData.length === 0) {
-            currentData.push({ title: "Item Baru", description: "Deskripsi..." });
-          } else {
-            const template = JSON.parse(JSON.stringify(currentData[0]));
-            for (const key in template) {
-              if (typeof template[key] === 'string') template[key] = 'Teks baru...';
-              else if (typeof template[key] === 'number') template[key] = 0;
-              else if (Array.isArray(template[key])) template[key] = ['Poin 1'];
-            }
-            currentData.push(template);
-          }
-        }
-
-        renderForm(currentData);
-        showStatus('Item baru ditambahkan! Jangan lupa klik Simpan.', 'success');
-      });
-
-      async function loadData(tab: string) {
-        currentTab = tab;
-        pageTitle.textContent = `Manage ${tab.charAt(0).toUpperCase() + tab.slice(1)}`;
-        formContainer.innerHTML = '<p class="text-slate-500 italic">Memuat data terbaru langsung dari GitHub...</p>';
+        btnSave.innerHTML = `<span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span><span>Menyimpan...</span>`;
         btnSave.disabled = true;
-        
-        let targetFileJson = tab;
-        if (tab === 'packages') targetFileJson = 'singlepackage';
-        if (tab === 'settings') targetFileJson = 'siteSettings';
 
-        const filePath = `src/data/${targetFileJson}.json`;
+        const filePath = getJsonFilePath(currentTab);
         const apiUrl = `https://api.github.com/repos/${githubOwner}/${githubRepo}/contents/${filePath}`;
 
         try {
-          const headers: any = {};
-          if (githubToken) headers['Authorization'] = `token ${githubToken}`;
-
-          const res = await fetch(apiUrl, { headers });
-          if (!res.ok) throw new Error('Gagal mengambil data dari GitHub API. Token salah atau kadaluarsa.');
-          
-          const fileData = await res.json();
-          currentSha = fileData.sha;
-
-          const jsonString = decodeURIComponent(escape(atob(fileData.content)));
-          const data = JSON.parse(jsonString);
-
-          renderForm(data);
-        } catch (err: any) {
-          formContainer.innerHTML = `<p class="text-rose-600 font-medium">Gagal memuat data: ${err.message}. Silakan coba Logout dan Login ulang.</p>`;
-        } finally {
-          btnSave.disabled = false;
-        }
-      }
-
-      tabs.forEach(btn => {
-        btn.addEventListener('click', (e: Event) => {
-          tabs.forEach(t => {
-            t.className = 'w-full text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition';
-          });
-          const target = e.target as HTMLButtonElement;
-          target.className = 'w-full text-left px-4 py-2.5 rounded-lg bg-emerald-600 text-white font-semibold transition shadow-sm';
-          
-          if (target.dataset.tab) {
-            loadData(target.dataset.tab);
-            // Tutup sidebar otomatis di mobile setelah pindah tab
-            if (window.innerWidth < 768) {
-              toggleSidebar();
-            }
-          }
-        });
-      });
-
-      btnSave.addEventListener('click', async () => {
-        if (!githubToken) return showStatus('Error: Sesi habis, silakan login ulang!', 'error');
-        if (!currentData) return showStatus('Data masih kosong.', 'error');
-
-        btnSave.innerHTML = `⏳ Menyimpan...`;
-        btnSave.disabled = true;
-
-        let targetFileJson = currentTab;
-        if (currentTab === 'packages') targetFileJson = 'singlepackage';
-        if (currentTab === 'settings') targetFileJson = 'siteSettings';
-
-        const filePath = `src/data/${targetFileJson}.json`; 
-        const apiUrl = `https://api.github.com/repos/${githubOwner}/${githubRepo}/contents/${filePath}`;
-
-        try {
-          const jsonString = JSON.stringify(currentData, null, 2);
-          const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
+          const jsonString = JSON.stringify(currentData, null, 2) + '\n';
+          const base64Content = encodeBase64Utf8(jsonString);
 
           const putRes = await fetch(apiUrl, {
             method: 'PUT',
             headers: {
-              'Authorization': `token ${githubToken}`,
-              'Content-Type': 'application/json'
+              Authorization: `Bearer ${githubToken}`,
+              'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              message: `Update ${currentTab} via Admin Dashboard`,
+              message: `Update ${filePath} via Admin Dashboard`,
               content: base64Content,
-              sha: currentSha
-            })
+              sha: currentSha,
+            }),
           });
 
           if (!putRes.ok) {
             const errData = await putRes.json();
-            throw new Error(errData.message || 'Gagal menyimpan file.');
+            throw new Error(errData.message || 'Gagal menyimpan file ke GitHub.');
           }
 
-          const resNew = await fetch(apiUrl, { headers: { 'Authorization': `token ${githubToken}` } });
-          if (resNew.ok) {
-            const newData = await resNew.json();
-            currentSha = newData.sha;
+          const updatedFile = await putRes.json();
+          if (updatedFile?.content?.sha) {
+            currentSha = updatedFile.content.sha;
           }
 
-          showStatus(`Sukses! Data ${currentTab} tersimpan.`, 'success');
-
-        } catch (err: any) { 
-          showStatus(err.message, 'error');
+          originalSnapshot = JSON.stringify(currentData);
+          setDirty(false);
+          showToast(`Tersimpan! ${filePath} berhasil di-commit ke GitHub.`, 'success');
+        } catch (err: any) {
+          showToast(err.message, 'error');
         } finally {
-          btnSave.innerHTML = `💾 Simpan Perubahan`;
+          btnSave.innerHTML = `
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Simpan Perubahan</span>
+          `;
           btnSave.disabled = false;
         }
+      }
+
+      btnSave.addEventListener('click', saveChanges);
+
+      window.addEventListener('keydown', (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (!btnSave.disabled && authModal.classList.contains('hidden')) {
+            saveChanges();
+          }
+        }
       });
+
+      if (githubToken) {
+        authModal.classList.add('hidden');
+        loadData(currentTab);
+      } else {
+        authModal.classList.remove('hidden');
+      }
     </script>
   </body>
 </html>
