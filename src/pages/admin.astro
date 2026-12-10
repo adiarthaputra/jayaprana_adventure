@@ -554,6 +554,88 @@ const homeUrl = import.meta.env.BASE_URL;
         return new TextDecoder().decode(bytes);
       }
 
+      function normalizeGitHubImageUrl(rawUrl: string): string {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) return '';
+
+        const blobMatch = trimmed.match(
+          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i
+        );
+        if (blobMatch) {
+          const [, owner, repo, branch, filePath] = blobMatch;
+          return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
+        }
+
+        return trimmed;
+      }
+
+      function generateImageIdFileName(file: File): string {
+        const extFromName = file.name.includes('.')
+          ? file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '')
+          : '';
+        const extFromMime = file.type.split('/')[1]?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const ext = extFromName || (extFromMime === 'jpeg' ? 'jpg' : extFromMime) || 'jpg';
+        const randomId = Math.random().toString(36).substring(2, 8);
+        return `img_${Date.now()}_${randomId}.${ext}`;
+      }
+
+      function fileToBase64Content(file: File): Promise<string> {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            const base64 = result.includes(',') ? result.split(',')[1] : '';
+            if (!base64) {
+              reject(new Error('Gagal membaca konten file gambar.'));
+              return;
+            }
+            resolve(base64);
+          };
+          reader.onerror = () => reject(new Error('Terjadi kesalahan saat membaca file.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function uploadImageAutoId(file: File): Promise<string> {
+        if (!githubToken) {
+          throw new Error('Sesi token habis. Silakan login ulang.');
+        }
+        if (!file.type.startsWith('image/')) {
+          throw new Error('File harus berupa gambar (JPG, PNG, WEBP, dll.).');
+        }
+        const maxBytes = 3 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          throw new Error('Ukuran gambar maksimal 3 MB. Kompres dulu sebelum upload.');
+        }
+
+        const fileName = generateImageIdFileName(file);
+        const repoPath = `gambar/${fileName}`;
+        const apiUrl = `https://api.github.com/repos/${githubOwner}/${githubRepo}/contents/${repoPath}`;
+        const base64Content = await fileToBase64Content(file);
+
+        const res = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${githubToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: `Upload ${repoPath} via Admin Dashboard`,
+            content: base64Content,
+            branch: 'main',
+          }),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || 'Gagal mengupload gambar ke GitHub.');
+        }
+
+        const data = await res.json();
+        const fallbackUrl = `https://raw.githubusercontent.com/${githubOwner}/${githubRepo}/main/${repoPath}`;
+        return normalizeGitHubImageUrl(data?.content?.download_url || fallbackUrl);
+      }
+
       function openConfirm(title: string, desc: string, onConfirm: () => void) {
         confirmTitle.textContent = title;
         confirmDesc.textContent = desc;
@@ -596,21 +678,74 @@ const homeUrl = import.meta.env.BASE_URL;
           .trim();
       }
 
-      function isImageField(key: string) {
+      function isImageField(key: string, value?: any): boolean {
         const lower = key.toLowerCase();
-        return (
-          key === 'image' ||
-          key === 'url' ||
-          key === 'heroImages' ||
-          lower.includes('image') ||
-          lower.includes('images')
-        );
+        const keywords = [
+          'image',
+          'images',
+          'heroimage',
+          'heroimages',
+          'photo',
+          'photos',
+          'thumbnail',
+          'banner',
+          'avatar',
+          'cover',
+          'gallery',
+          'picture',
+          'img',
+          'url',
+        ];
+        if (keywords.some((kw) => lower.includes(kw))) {
+          return true;
+        }
+        if (typeof value === 'string') {
+          return /\.(jpe?g|png|webp|gif|avif|svg)(\?.*)?$/i.test(value.trim());
+        }
+        if (Array.isArray(value) && value.length > 0) {
+          const first: any = value[0];
+          if (typeof first === 'string' && /\.(jpe?g|png|webp|gif|avif|svg)(\?.*)?$/i.test(first.trim())) {
+            return true;
+          }
+          if (typeof first === 'object' && first !== null) {
+            return Object.keys(first).some((k: string) => isImageField(k, first[k]));
+          }
+        }
+        return false;
+      }
+
+      function extractImageUrlFromItem(item: any): string {
+        if (typeof item === 'string') return item.trim();
+        if (typeof item === 'object' && item !== null) {
+          for (const k of ['url', 'image', 'src', 'photo', 'thumbnail', 'banner', 'cover']) {
+            if (typeof item[k] === 'string' && item[k].trim()) {
+              return item[k].trim();
+            }
+          }
+        }
+        return '';
+      }
+
+      function setImageUrlOnItem(item: any, nextUrl: string): any {
+        if (typeof item === 'string') return nextUrl;
+        if (typeof item === 'object' && item !== null) {
+          const clone = { ...item };
+          for (const k of ['url', 'image', 'src', 'photo', 'thumbnail', 'banner', 'cover']) {
+            if (k in clone) {
+              clone[k] = nextUrl;
+              return clone;
+            }
+          }
+          clone.url = nextUrl;
+          return clone;
+        }
+        return nextUrl;
       }
 
       function renderImagePreviews(container: HTMLElement, urls: string[]) {
         container.innerHTML = '';
         const cleanUrls = urls
-          .map((u) => String(u || '').trim())
+          .map((u) => normalizeGitHubImageUrl(String(u || '')))
           .filter((u) => u && !u.toLowerCase().includes('wa.me'));
 
         if (cleanUrls.length === 0) return;
@@ -623,28 +758,32 @@ const homeUrl = import.meta.env.BASE_URL;
           img.src = src;
           img.alt = `Preview ${i + 1}`;
           img.className = 'h-24 w-36 object-cover transition duration-300 group-hover:scale-105';
-          img.onerror = () => thumbWrap.remove();
+          img.onerror = () => {
+            thumbWrap.innerHTML =
+              '<div class="flex h-24 w-36 items-center justify-center bg-rose-50 px-2 text-center text-[11px] font-medium text-rose-600">Gagal memuat preview</div>';
+          };
 
           thumbWrap.appendChild(img);
           container.appendChild(thumbWrap);
         });
       }
 
-      // Interactive List Builder untuk Array String (itinerary, whatToBring, details, heroImages)
       function createArrayListEditor(
         key: string,
-        arr: string[],
-        onChange: (nextArr: string[]) => void,
+        arr: any[],
+        onChange: (nextArr: any[]) => void,
         previewBox: HTMLDivElement | null
       ) {
         const listWrap = document.createElement('div');
         listWrap.className = 'flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3';
 
+        const treatAsImage = isImageField(key, arr);
+
         function sync() {
           onChange(arr);
           setDirty(true);
-          if (previewBox && isImageField(key)) {
-            renderImagePreviews(previewBox, arr);
+          if (previewBox && treatAsImage) {
+            renderImagePreviews(previewBox, arr.map((entry) => extractImageUrlFromItem(entry)));
           }
         }
 
@@ -659,14 +798,24 @@ const homeUrl = import.meta.env.BASE_URL;
             badge.className = 'w-6 shrink-0 text-center font-mono text-[11px] font-medium text-slate-400';
             badge.textContent = `${rowIdx + 1}.`;
 
+            const isObjEntry = typeof line === 'object' && line !== null;
+            const initialVal = isObjEntry ? extractImageUrlFromItem(line) : String(line ?? '');
+            const normalizedVal = treatAsImage ? normalizeGitHubImageUrl(initialVal) : initialVal;
+
+            if (treatAsImage && normalizedVal !== initialVal) {
+              arr[rowIdx] = isObjEntry ? setImageUrlOnItem(line, normalizedVal) : normalizedVal;
+              onChange(arr);
+            }
+
             const input = document.createElement('input');
             input.type = 'text';
-            input.value = line;
-            input.placeholder = isImageField(key) ? 'https://...' : 'Isi item...';
+            input.value = normalizedVal;
+            input.placeholder = treatAsImage ? 'URL gambar otomatis setelah upload...' : 'Isi item...';
             input.className =
               'min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15';
             input.addEventListener('input', () => {
-              arr[rowIdx] = input.value;
+              const nextVal = treatAsImage ? normalizeGitHubImageUrl(input.value) : input.value;
+              arr[rowIdx] = isObjEntry ? setImageUrlOnItem(line, nextVal) : nextVal;
               sync();
             });
 
@@ -716,19 +865,92 @@ const homeUrl = import.meta.env.BASE_URL;
             listWrap.appendChild(row);
           });
 
+          const actionRow = document.createElement('div');
+          actionRow.className = 'mt-1 flex flex-wrap items-center gap-2';
+
           const btnAddRow = document.createElement('button');
           btnAddRow.type = 'button';
           btnAddRow.className =
-            'mt-1 inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80';
+            'inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80';
           btnAddRow.textContent = '+ Tambah Baris';
           btnAddRow.onclick = () => {
-            arr.push('');
+            const sample = arr[0];
+            if (typeof sample === 'object' && sample !== null) {
+              const newObj: Record<string, any> = {};
+              for (const k of Object.keys(sample)) {
+                newObj[k] = typeof sample[k] === 'number' ? Date.now() : '';
+              }
+              arr.push(newObj);
+            } else {
+              arr.push('');
+            }
             sync();
             redrawRows();
             const inputs = listWrap.querySelectorAll('input');
             inputs[inputs.length - 1]?.focus();
           };
-          listWrap.appendChild(btnAddRow);
+          actionRow.appendChild(btnAddRow);
+
+          if (treatAsImage) {
+            const arrayFileInput = document.createElement('input');
+            arrayFileInput.type = 'file';
+            arrayFileInput.accept = 'image/*';
+            arrayFileInput.className = 'hidden';
+
+            const btnUploadArray = document.createElement('button');
+            btnUploadArray.type = 'button';
+            btnUploadArray.textContent = '+ Upload Gambar';
+            btnUploadArray.className =
+              'inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50';
+            btnUploadArray.onclick = () => arrayFileInput.click();
+
+            arrayFileInput.onchange = async () => {
+              const file = arrayFileInput.files?.[0];
+              if (!file) return;
+
+              const prevLabel = btnUploadArray.textContent;
+              btnUploadArray.textContent = 'Uploading...';
+              btnUploadArray.disabled = true;
+
+              try {
+                const uploadedUrl = await uploadImageAutoId(file);
+                const sample = arr[0];
+                if (typeof sample === 'object' && sample !== null) {
+                  const newObj: Record<string, any> = {};
+                  for (const k of Object.keys(sample)) {
+                    if (isImageField(k, sample[k])) {
+                      newObj[k] = uploadedUrl;
+                    } else if (k === 'id') {
+                      newObj[k] = Date.now();
+                    } else if (k === 'alt' || k === 'title' || k === 'caption') {
+                      newObj[k] = file.name.replace(/\.[^/.]+$/, '');
+                    } else if (typeof sample[k] === 'number') {
+                      newObj[k] = 0;
+                    } else {
+                      newObj[k] = '';
+                    }
+                  }
+                  arr.push(newObj);
+                } else {
+                  arr.push(uploadedUrl);
+                }
+                sync();
+                redrawRows();
+                showToast('Gambar baru ditambahkan dengan ID otomatis.', 'success');
+              } catch (err: any) {
+                showToast(err.message || 'Gagal upload gambar.', 'error');
+              } finally {
+                btnUploadArray.textContent = prevLabel || '+ Upload Gambar';
+                btnUploadArray.disabled = false;
+                arrayFileInput.value = '';
+              }
+            };
+
+            actionRow.appendChild(arrayFileInput);
+            actionRow.appendChild(btnUploadArray);
+          }
+
+          listWrap.appendChild(actionRow);
         }
 
         redrawRows();
@@ -742,10 +964,12 @@ const homeUrl = import.meta.env.BASE_URL;
         extraOnInput?: (nextVal: any) => void
       ) {
         const isArray = Array.isArray(value);
+        const treatAsImage = isImageField(key, value);
         const isLongText =
           typeof value === 'string' &&
+          !treatAsImage &&
           (value.length > 55 || ['description', 'text', 'subtitle', 'heroSubtitle'].includes(key));
-        const fullWidth = isArray || isLongText || isImageField(key) || key.toLowerCase().includes('url');
+        const fullWidth = isArray || isLongText || treatAsImage || key.toLowerCase().includes('url');
 
         const wrap = document.createElement('div');
         wrap.className = fullWidth ? 'col-span-1 md:col-span-2 flex flex-col gap-1.5' : 'flex flex-col gap-1.5';
@@ -768,7 +992,7 @@ const homeUrl = import.meta.env.BASE_URL;
         wrap.appendChild(labelRow);
 
         let previewBox: HTMLDivElement | null = null;
-        if (isImageField(key)) {
+        if (treatAsImage) {
           previewBox = document.createElement('div');
           previewBox.className = 'mt-1.5 flex flex-wrap gap-2.5';
         }
@@ -792,23 +1016,82 @@ const homeUrl = import.meta.env.BASE_URL;
           const isNum = typeof value === 'number';
           input.type = isNum ? 'number' : 'text';
           input.className = `w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 ${
-            key === 'slug' || key.toLowerCase().includes('url') ? 'font-mono text-xs' : ''
+            key === 'slug' || key.toLowerCase().includes('url') || treatAsImage ? 'font-mono text-xs' : ''
           }`;
-          input.value = value ?? '';
+          const initialStr = value == null ? '' : String(value);
+          const normalizedInit = treatAsImage && !isNum ? normalizeGitHubImageUrl(initialStr) : initialStr;
+          if (treatAsImage && !isNum && normalizedInit !== initialStr) {
+            onChange(normalizedInit);
+          }
+          input.value = normalizedInit;
           input.addEventListener('input', () => {
-            const parsed = isNum ? Number(input.value) : input.value;
+            const rawVal = isNum ? Number(input.value) : input.value;
+            const parsed = treatAsImage && typeof rawVal === 'string' ? normalizeGitHubImageUrl(rawVal) : rawVal;
             onChange(parsed);
             extraOnInput?.(parsed);
             setDirty(true);
-            if (previewBox && isImageField(key) && typeof parsed === 'string') {
+            if (previewBox && treatAsImage && typeof parsed === 'string') {
               renderImagePreviews(previewBox, [parsed]);
             }
           });
-          wrap.appendChild(input);
+
+          const rowWrap = document.createElement('div');
+          rowWrap.className = 'flex items-center gap-2';
+          input.className += ' flex-1 min-w-0';
+          rowWrap.appendChild(input);
+
+          if (treatAsImage) {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.className = 'hidden';
+
+            const btnUpload = document.createElement('button');
+            btnUpload.type = 'button';
+            btnUpload.textContent = 'Upload Gambar';
+            btnUpload.className =
+              'shrink-0 cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50';
+            btnUpload.onclick = () => fileInput.click();
+
+            fileInput.onchange = async () => {
+              const file = fileInput.files?.[0];
+              if (!file) return;
+
+              const prevText = btnUpload.textContent;
+              btnUpload.textContent = 'Uploading...';
+              btnUpload.disabled = true;
+
+              try {
+                const uploadedUrl = await uploadImageAutoId(file);
+                input.value = uploadedUrl;
+                onChange(uploadedUrl);
+                extraOnInput?.(uploadedUrl);
+                setDirty(true);
+                if (previewBox) {
+                  renderImagePreviews(previewBox, [uploadedUrl]);
+                }
+                showToast('Gambar berhasil diupload dengan ID otomatis.', 'success');
+              } catch (err: any) {
+                showToast(err.message || 'Gagal upload gambar.', 'error');
+              } finally {
+                btnUpload.textContent = prevText || 'Upload Gambar';
+                btnUpload.disabled = false;
+                fileInput.value = '';
+              }
+            };
+
+            rowWrap.appendChild(fileInput);
+            rowWrap.appendChild(btnUpload);
+          }
+
+          wrap.appendChild(rowWrap);
         }
 
         if (previewBox) {
-          renderImagePreviews(previewBox, isArray ? value : [value]);
+          renderImagePreviews(
+            previewBox,
+            isArray ? value.map((entry) => extractImageUrlFromItem(entry)) : [value]
+          );
           wrap.appendChild(previewBox);
         }
 
