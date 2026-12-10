@@ -1,5 +1,27 @@
 [
   {
+    "slug": "legian-silver-class",
+    "title": "LEGIAN SILVER CLASS",
+    "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884446264_89vkc9.jpeg",
+    "itinerary": [
+      "08:00 - Pick up from your hotel"
+    ],
+    "whatToBring": [
+      "Comfortable shoes"
+    ],
+    "moreInfoUrl": "/legian-silver-class",
+    "packages": [
+      {
+        "type": "Single",
+        "discountedPrice": "350K",
+        "details": [
+          "Price for 1 person"
+        ],
+        "bookNowUrl": "https://wa.me/6285111248244"
+      }
+    ]
+  },
+  {
     "slug": "cycling-adventure",
     "title": "CYCLING IN SIDEMEN",
     "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884244352_0bcxc1.jpeg",
