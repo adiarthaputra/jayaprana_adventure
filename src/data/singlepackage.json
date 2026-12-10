@@ -1,5 +1,27 @@
 [
   {
+    "slug": "ubud-swing",
+    "title": "UBUD SWING",
+    "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884826568_5lu59c.jpg",
+    "itinerary": [
+      "08:00 - Pick up from your hotel"
+    ],
+    "whatToBring": [
+      "Comfortable shoes"
+    ],
+    "moreInfoUrl": "/ubud-swing",
+    "packages": [
+      {
+        "type": "Single",
+        "discountedPrice": "350K",
+        "details": [
+          "Price for 1 person"
+        ],
+        "bookNowUrl": "https://wa.me/6285111248244"
+      }
+    ]
+  },
+  {
     "slug": "elephant-bath",
     "title": "ELEPHANT BATH",
     "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884767896_m3nxl9.jpg",
