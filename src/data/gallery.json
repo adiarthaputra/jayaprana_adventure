@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "url": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/galeri/image.png?raw=true",
+    "url": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796885051050_8v5kr5.jpg",
     "alt": "Ayung river rafting",
     "title": "Ubud Rafting",
     "description": "Taklukkan jeram Sungai Ayung dengan pemandangan hutan tropis dan ukiran batu kuno yang spektakuler.",
@@ -17,17 +17,17 @@
   },
   {
     "id": 3,
-    "url": "https://images.unsplash.com/photo-1520262454473-a1a82276a574?q=80&w=600&auto=format&fit=crop",
+    "url": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796885031065_2rdb0t.jpg",
     "alt": "Bali rice terrace cycling",
-    "title": "Rice Terrace Cycling",
+    "title": "Cycling in Sidemen",
     "description": "Susuri jalur pedesaan Bali, melewati terasering padi yang hijau dan desa-desa tradisional.",
     "link": "#package"
   },
   {
     "id": 4,
-    "url": "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?q=80&w=600&auto=format&fit=crop",
+    "url": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796885083730_t99s07.jpg",
     "alt": "Happy tourists rafting",
-    "title": "Jungle Rafting",
+    "title": "Elephant Bath",
     "description": "Petualangan air yang seru dan menantang untuk seluruh keluarga dan teman.",
     "link": "#package"
   },
