@@ -1,5 +1,27 @@
 [
   {
+    "slug": "atv-kutri-singapadu",
+    "title": "ATV KUTRI SINGAPADU",
+    "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884725321_3q1c8y.jpg",
+    "itinerary": [
+      "08:00 - Pick up from your hotel"
+    ],
+    "whatToBring": [
+      "Comfortable shoes"
+    ],
+    "moreInfoUrl": "/atv-kutri-singapadu",
+    "packages": [
+      {
+        "type": "Single",
+        "discountedPrice": "350K",
+        "details": [
+          "Price for 1 person"
+        ],
+        "bookNowUrl": "https://wa.me/6285111248244"
+      }
+    ]
+  },
+  {
     "slug": "legian-silver-class",
     "title": "LEGIAN SILVER CLASS",
     "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884446264_89vkc9.jpeg",
