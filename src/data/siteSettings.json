@@ -1,12 +1,18 @@
 {
+  "headerLogoImage": "",
+  "headerLogoAlt": "Bali Explorer",
   "heroTitle": "Discover The Thrill of Bali",
   "heroSubtitle": "Experience the best cycling, trekking, and rafting adventures in the heart of nature.",
   "heroImages": [
-    "https://github.com/adiarthaputra/jayaprana_adventure/blob/main/gambar/WhatsApp%20Image%202026-09-03%20at%2016.39.14.jpeg?raw=true",
-    "https://github.com/adiarthaputra/jayaprana_adventure/blob/main/gambar/WhatsApp%20Image%202026-09-03%20at%2018.50.01.jpeg?raw=true",
-    "https://github.com/adiarthaputra/jayaprana_adventure/blob/main/gambar/WhatsApp%20Image%202026-09-03%20at%2018.50.56.jpeg?raw=true",
+    "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/WhatsApp%20Image%202026-09-03%20at%2016.39.14.jpeg?raw=true",
+    "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/WhatsApp%20Image%202026-09-03%20at%2018.50.01.jpeg?raw=true",
+    "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/WhatsApp%20Image%202026-09-03%20at%2018.50.56.jpeg?raw=true",
     "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796876511018_dz9jz0.jpg"
   ],
   "whatsappNumber": "+6285111248244",
-  "email": "Jayapranatour@gmail.com"
+  "email": "Jayapranatour@gmail.com",
+  "address": "Bali, Indonesia",
+  "footerBrandTitle": "Bali Adventure Explorer",
+  "footerDescription": "Delivering the ultimate outdoor experiences in Bali. Safe, thrilling, and unforgettable.",
+  "footerCopyright": "Bali Adventure Explorer. All rights reserved."
 }

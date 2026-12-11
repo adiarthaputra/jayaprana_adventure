@@ -494,6 +494,37 @@ const homeUrl = import.meta.env.BASE_URL;
         about: 'About Us',
       };
 
+      const customFieldLabels: Record<string, string> = {
+        headerLogoImage: 'Header Logo (Gambar)',
+        headerLogoAlt: 'Header Logo Alt / Fallback Teks',
+        footerBrandTitle: 'Footer Brand Title',
+        footerDescription: 'Footer Description',
+        footerCopyright: 'Footer Copyright',
+      };
+
+      const settingsSections = [
+        {
+          title: 'Header & Logo',
+          subtitle: 'Logo gambar dan teks cadangan pada navbar atas',
+          keys: ['headerLogoImage', 'headerLogoAlt'],
+        },
+        {
+          title: 'Hero Section',
+          subtitle: 'Judul utama, subjudul, dan daftar gambar banner beranda',
+          keys: ['heroTitle', 'heroSubtitle', 'heroImages'],
+        },
+        {
+          title: 'Kontak & Lokasi',
+          subtitle: 'Nomor WhatsApp, email, dan alamat yang tampil di website',
+          keys: ['whatsappNumber', 'email', 'address'],
+        },
+        {
+          title: 'Footer',
+          subtitle: 'Judul brand, deskripsi singkat, dan teks hak cipta di bagian bawah',
+          keys: ['footerBrandTitle', 'footerDescription', 'footerCopyright'],
+        },
+      ];
+
       // Field teknis yang disembunyikan dari form user dan diisi otomatis di balik layar
       const hiddenTechnicalFields = new Set(['slug', 'moreinfourl', 'id']);
 
@@ -702,6 +733,7 @@ const homeUrl = import.meta.env.BASE_URL;
       sidebarOverlay.addEventListener('click', () => toggleSidebar(true));
 
       function formatFieldLabel(key: string) {
+        if (customFieldLabels[key]) return customFieldLabels[key];
         if (key === 'title') return 'Nama Paket / Judul';
         return key
           .replace(/([A-Z])/g, ' $1')
@@ -716,6 +748,7 @@ const homeUrl = import.meta.env.BASE_URL;
           'images',
           'heroimage',
           'heroimages',
+          'logo',
           'photo',
           'photos',
           'thumbnail',
@@ -999,7 +1032,8 @@ const homeUrl = import.meta.env.BASE_URL;
         const isLongText =
           typeof value === 'string' &&
           !treatAsImage &&
-          (value.length > 55 || ['description', 'text', 'subtitle', 'heroSubtitle'].includes(key));
+          (value.length > 55 ||
+            ['description', 'text', 'subtitle', 'heroSubtitle', 'footerDescription'].includes(key));
         const fullWidth = isArray || isLongText || treatAsImage || key.toLowerCase().includes('url');
 
         const wrap = document.createElement('div');
@@ -1039,6 +1073,10 @@ const homeUrl = import.meta.env.BASE_URL;
           const input = document.createElement('input');
           const isNum = typeof value === 'number';
           input.type = isNum ? 'number' : 'text';
+          input.placeholder =
+            key === 'headerLogoImage'
+              ? 'Kosongkan untuk pakai teks logo, atau klik Upload Gambar...'
+              : '';
           input.className = `w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 ${
             key.toLowerCase().includes('url') || treatAsImage ? 'font-mono text-xs' : ''
           }`;
@@ -1377,6 +1415,62 @@ const homeUrl = import.meta.env.BASE_URL;
 
             formContainer.appendChild(card);
           });
+        } else if (currentTab === 'settings') {
+          itemCountLabel.textContent = 'Konfigurasi tunggal';
+          const renderedKeys = new Set<string>();
+
+          settingsSections.forEach((sec) => {
+            const availableKeys = sec.keys.filter(
+              (k) => k in data && !hiddenTechnicalFields.has(k.toLowerCase())
+            );
+            if (availableKeys.length === 0) return;
+
+            const secCard = document.createElement('div');
+            secCard.className = 'rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs md:p-6';
+
+            const secHeader = document.createElement('div');
+            secHeader.className = 'mb-4 border-b border-slate-100 pb-3';
+            secHeader.innerHTML = `
+              <h2 class="text-sm font-bold text-slate-900">${sec.title}</h2>
+              <p class="mt-0.5 text-xs text-slate-500">${sec.subtitle}</p>
+            `;
+            secCard.appendChild(secHeader);
+
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 gap-5 md:grid-cols-2';
+
+            availableKeys.forEach((key) => {
+              renderedKeys.add(key);
+              grid.appendChild(
+                createFieldElement(key, data[key], (val) => {
+                  currentData[key] = val;
+                })
+              );
+            });
+
+            secCard.appendChild(grid);
+            formContainer.appendChild(secCard);
+          });
+
+          const extraKeys = Object.keys(data).filter(
+            (k) => !renderedKeys.has(k) && !hiddenTechnicalFields.has(k.toLowerCase())
+          );
+
+          if (extraKeys.length > 0) {
+            const extraCard = document.createElement('div');
+            extraCard.className = 'rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs md:p-6';
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 gap-5 md:grid-cols-2';
+            extraKeys.forEach((key) => {
+              grid.appendChild(
+                createFieldElement(key, data[key], (val) => {
+                  currentData[key] = val;
+                })
+              );
+            });
+            extraCard.appendChild(grid);
+            formContainer.appendChild(extraCard);
+          }
         } else {
           itemCountLabel.textContent = 'Konfigurasi tunggal';
           const card = document.createElement('div');
