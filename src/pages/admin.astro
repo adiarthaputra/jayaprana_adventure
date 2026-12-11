@@ -494,6 +494,37 @@ const homeUrl = import.meta.env.BASE_URL;
         about: 'About Us',
       };
 
+      // Field teknis yang disembunyikan dari form user dan diisi otomatis di balik layar
+      const hiddenTechnicalFields = new Set(['slug', 'moreinfourl', 'id']);
+
+      function slugifyTitle(text: string): string {
+        return String(text || '')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, ' ')
+          .trim()
+          .replace(/[\s_-]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
+      function syncItemDerivedFields(item: any, tab: string, fallbackSlug = 'item-baru') {
+        if (!item || typeof item !== 'object') return;
+
+        const baseName = String(item.title || item.question || item.name || item.alt || '').trim();
+        const generatedSlug = slugifyTitle(baseName) || fallbackSlug;
+
+        if ('slug' in item || tab === 'packages') {
+          item.slug = generatedSlug;
+        }
+        if ('moreInfoUrl' in item || tab === 'packages') {
+          item.moreInfoUrl = `/${generatedSlug}`;
+        }
+        if ('id' in item && (item.id === undefined || item.id === null || item.id === '')) {
+          item.id = Date.now();
+        }
+      }
+
       function showToast(message: string, type: 'success' | 'error' | 'info' = 'success') {
         const toast = document.createElement('div');
         const styles = {
@@ -671,7 +702,7 @@ const homeUrl = import.meta.env.BASE_URL;
       sidebarOverlay.addEventListener('click', () => toggleSidebar(true));
 
       function formatFieldLabel(key: string) {
-        if (key === 'slug') return 'Slug URL';
+        if (key === 'title') return 'Nama Paket / Judul';
         return key
           .replace(/([A-Z])/g, ' $1')
           .replace(/^./, (s) => s.toUpperCase())
@@ -878,7 +909,7 @@ const homeUrl = import.meta.env.BASE_URL;
             if (typeof sample === 'object' && sample !== null) {
               const newObj: Record<string, any> = {};
               for (const k of Object.keys(sample)) {
-                newObj[k] = typeof sample[k] === 'number' ? Date.now() : '';
+                newObj[k] = k === 'id' || typeof sample[k] === 'number' ? Date.now() : '';
               }
               arr.push(newObj);
             } else {
@@ -982,13 +1013,6 @@ const homeUrl = import.meta.env.BASE_URL;
         label.textContent = formatFieldLabel(key);
         labelRow.appendChild(label);
 
-        if (key === 'slug') {
-          const hint = document.createElement('span');
-          hint.className = 'font-mono text-[11px] text-slate-400';
-          hint.textContent = 'tanpa spasi, huruf kecil';
-          labelRow.appendChild(hint);
-        }
-
         wrap.appendChild(labelRow);
 
         let previewBox: HTMLDivElement | null = null;
@@ -1016,7 +1040,7 @@ const homeUrl = import.meta.env.BASE_URL;
           const isNum = typeof value === 'number';
           input.type = isNum ? 'number' : 'text';
           input.className = `w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 ${
-            key === 'slug' || key.toLowerCase().includes('url') || treatAsImage ? 'font-mono text-xs' : ''
+            key.toLowerCase().includes('url') || treatAsImage ? 'font-mono text-xs' : ''
           }`;
           const initialStr = value == null ? '' : String(value);
           const normalizedInit = treatAsImage && !isNum ? normalizeGitHubImageUrl(initialStr) : initialStr;
@@ -1175,6 +1199,7 @@ const homeUrl = import.meta.env.BASE_URL;
           vGrid.className = 'grid grid-cols-1 gap-3 md:grid-cols-2';
 
           for (const vKey in variant) {
+            if (hiddenTechnicalFields.has(vKey.toLowerCase())) continue;
             vGrid.appendChild(
               createFieldElement(vKey, variant[vKey], (val) => {
                 variant[vKey] = val;
@@ -1224,6 +1249,8 @@ const homeUrl = import.meta.env.BASE_URL;
           }
 
           visible.forEach(({ item, idx }: { item: any; idx: number }) => {
+            syncItemDerivedFields(item, currentTab, `item-${idx + 1}`);
+
             const isCollapsed = collapsedCards.has(idx);
             const card = document.createElement('div');
             card.className = 'overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-slate-300';
@@ -1238,11 +1265,9 @@ const homeUrl = import.meta.env.BASE_URL;
 
             const identifier =
               item.title || item.question || item.name || item.alt || `Item #${idx + 1}`;
-            const subBadge = item.slug
-              ? `/${item.slug}`
-              : Array.isArray(item.packages)
-                ? `${item.packages.length} varian`
-                : `#${idx + 1}`;
+            const subBadge = Array.isArray(item.packages)
+              ? `${item.packages.length} varian`
+              : `#${idx + 1}`;
 
             const chevron = document.createElement('span');
             chevron.className = `flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs text-slate-500 transition-transform ${
@@ -1258,7 +1283,7 @@ const homeUrl = import.meta.env.BASE_URL;
             titleEl.textContent = identifier;
 
             const metaEl = document.createElement('p');
-            metaEl.className = 'truncate font-mono text-[11px] text-slate-400';
+            metaEl.className = 'truncate text-[11px] font-medium text-slate-400';
             metaEl.textContent = subBadge;
 
             titleWrap.appendChild(titleEl);
@@ -1284,10 +1309,8 @@ const homeUrl = import.meta.env.BASE_URL;
             btnDuplicate.onclick = () => {
               const clone = JSON.parse(JSON.stringify(item));
               if (clone.title) clone.title = `${clone.title} (Copy)`;
-              if (clone.slug) {
-                clone.slug = `${clone.slug}-copy`;
-                if ('moreInfoUrl' in clone) clone.moreInfoUrl = `/${clone.slug}`;
-              }
+              if ('id' in clone) clone.id = Date.now();
+              syncItemDerivedFields(clone, currentTab, `item-${Date.now()}`);
               currentData.splice(idx + 1, 0, clone);
               setDirty(true);
               renderForm(currentData);
@@ -1324,7 +1347,7 @@ const homeUrl = import.meta.env.BASE_URL;
               grid.className = 'grid grid-cols-1 gap-4 p-5 md:grid-cols-2 md:p-6';
 
               for (const key in item) {
-                if (key === 'packages') continue;
+                if (key === 'packages' || hiddenTechnicalFields.has(key.toLowerCase())) continue;
 
                 grid.appendChild(
                   createFieldElement(
@@ -1332,15 +1355,13 @@ const homeUrl = import.meta.env.BASE_URL;
                     item[key],
                     (val) => {
                       currentData[idx][key] = val;
+                      if (['title', 'question', 'name', 'alt'].includes(key)) {
+                        syncItemDerivedFields(currentData[idx], currentTab, `item-${idx + 1}`);
+                      }
                     },
                     (val) => {
                       if (key === 'title' || key === 'question' || key === 'name') {
                         titleEl.textContent = String(val || `Item #${idx + 1}`);
-                      }
-                      if (currentTab === 'packages' && key === 'slug') {
-                        const cleanSlug = String(val).replace(/^\/+/, '');
-                        currentData[idx].moreInfoUrl = `/${cleanSlug}`;
-                        metaEl.textContent = `/${cleanSlug}`;
                       }
                     }
                   )
@@ -1364,6 +1385,7 @@ const homeUrl = import.meta.env.BASE_URL;
           grid.className = 'grid grid-cols-1 gap-5 md:grid-cols-2';
 
           for (const key in data) {
+            if (hiddenTechnicalFields.has(key.toLowerCase())) continue;
             grid.appendChild(
               createFieldElement(key, data[key], (val) => {
                 currentData[key] = val;
@@ -1429,14 +1451,16 @@ const homeUrl = import.meta.env.BASE_URL;
         if (!Array.isArray(currentData)) return;
 
         if (currentTab === 'packages') {
+          const defaultTitle = 'Paket Wisata Baru';
+          const defaultSlug = slugifyTitle(defaultTitle);
           currentData.unshift({
-            slug: 'paket-wisata-baru',
-            title: 'PAKET WISATA BARU',
+            slug: defaultSlug,
+            title: defaultTitle,
             image:
               'https://images.unsplash.com/photo-1541625602330-2277a4c46182?q=80&w=800&auto=format&fit=crop',
             itinerary: ['08:00 - Pick up from your hotel'],
             whatToBring: ['Comfortable shoes'],
-            moreInfoUrl: '/paket-wisata-baru',
+            moreInfoUrl: `/${defaultSlug}`,
             packages: [
               {
                 type: 'Single',
@@ -1453,14 +1477,18 @@ const homeUrl = import.meta.env.BASE_URL;
             alt: 'Foto baru',
           });
         } else if (currentData.length === 0) {
-          currentData.unshift({ title: 'Item Baru', description: 'Deskripsi...' });
+          const newItem: Record<string, any> = { title: 'Item Baru', description: 'Deskripsi...' };
+          syncItemDerivedFields(newItem, currentTab, 'item-baru');
+          currentData.unshift(newItem);
         } else {
           const template = JSON.parse(JSON.stringify(currentData[0]));
           for (const key in template) {
-            if (typeof template[key] === 'string') template[key] = 'Teks baru...';
+            if (key === 'id') template[key] = Date.now();
+            else if (typeof template[key] === 'string') template[key] = 'Teks baru...';
             else if (typeof template[key] === 'number') template[key] = 0;
             else if (Array.isArray(template[key])) template[key] = ['Poin 1'];
           }
+          syncItemDerivedFields(template, currentTab, 'item-baru');
           currentData.unshift(template);
         }
 
@@ -1605,6 +1633,12 @@ const homeUrl = import.meta.env.BASE_URL;
         if (currentData === null || currentData === undefined) {
           showToast('Data masih kosong.', 'error');
           return;
+        }
+
+        if (Array.isArray(currentData)) {
+          currentData.forEach((item: any, idx: number) => {
+            syncItemDerivedFields(item, currentTab, `item-${idx + 1}`);
+          });
         }
 
         btnSave.innerHTML = `<span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span><span>Menyimpan...</span>`;
