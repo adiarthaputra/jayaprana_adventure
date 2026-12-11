@@ -1,6 +1,6 @@
 {
-  "headerLogoImage": "",
-  "headerLogoAlt": "Bali Explorer",
+  "headerLogoImage": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796970804873_ntgfqo.png",
+  "headerLogoAlt": "",
   "heroTitle": "Discover The Thrill of Bali",
   "heroSubtitle": "Experience the best cycling, trekking, and rafting adventures in the heart of nature.",
   "heroImages": [
@@ -12,7 +12,7 @@
   "whatsappNumber": "+6285111248244",
   "email": "Jayapranatour@gmail.com",
   "address": "Bali, Indonesia",
-  "footerBrandTitle": "Bali Adventure Explorer",
+  "footerBrandTitle": "Jayaprana Tour",
   "footerDescription": "Delivering the ultimate outdoor experiences in Bali. Safe, thrilling, and unforgettable.",
-  "footerCopyright": "Bali Adventure Explorer. All rights reserved."
+  "footerCopyright": "Jayaprana Layonsari. All rights reserved."
 }
