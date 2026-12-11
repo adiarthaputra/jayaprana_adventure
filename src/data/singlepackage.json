@@ -48,7 +48,9 @@
     "title": "ATV KUTRI SINGAPADU",
     "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884725321_3q1c8y.jpg",
     "itinerary": [
-      "08:00 - Pick up from your hotel"
+      "08:00 - Pick up from your hotel",
+      "",
+      ""
     ],
     "whatToBring": [
       "Comfortable shoes"
@@ -58,6 +60,14 @@
       {
         "type": "Single",
         "discountedPrice": "350K",
+        "details": [
+          "Price for 1 person"
+        ],
+        "bookNowUrl": "https://wa.me/6285111248244"
+      },
+      {
+        "type": "Couple",
+        "discountedPrice": "500K",
         "details": [
           "Price for 1 person"
         ],
@@ -88,7 +98,7 @@
     ]
   },
   {
-    "slug": "cycling-adventure",
+    "slug": "cycling-in-sidemen",
     "title": "CYCLING IN SIDEMEN",
     "image": "https://raw.githubusercontent.com/adiarthaputra/jayaprana_adventure/main/gambar/img_1796884244352_0bcxc1.jpeg",
     "itinerary": [
@@ -104,7 +114,7 @@
       "Sunglasses",
       "Extra cash"
     ],
-    "moreInfoUrl": "/cycling-adventure",
+    "moreInfoUrl": "/cycling-in-sidemen",
     "packages": [
       {
         "type": "Single",
