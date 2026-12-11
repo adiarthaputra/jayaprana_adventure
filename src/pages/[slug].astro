@@ -92,13 +92,13 @@ const schemaData = {
       </div>
 
       <div class="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
-        <!-- Slider / Gallery Gambar Paket -->
+        <!-- Slider Gambar Paket (Full Image + Arrow) -->
         <div
           id="package-slider"
           data-total-slides={galleryImages.length}
-          class="md:w-1/2 min-h-[280px] md:min-h-full relative group bg-slate-900 flex flex-col justify-between select-none overflow-hidden"
+          class="md:w-1/2 min-h-[300px] md:min-h-full relative group bg-slate-900 select-none overflow-hidden"
         >
-          <div id="slider-track" class="relative w-full h-72 sm:h-96 md:h-full flex-1 overflow-hidden">
+          <div id="slider-track" class="relative w-full h-72 sm:h-96 md:h-full overflow-hidden">
             {galleryImages.map((imgSrc, idx) => (
               <div
                 data-slide-index={idx}
@@ -118,7 +118,6 @@ const schemaData = {
 
           {galleryImages.length > 1 && (
             <>
-              <!-- Tombol Prev & Next -->
               <button
                 id="slider-prev"
                 type="button"
@@ -141,42 +140,8 @@ const schemaData = {
                 </svg>
               </button>
 
-              <!-- Counter Badge -->
               <div class="absolute top-3 right-3 z-20 rounded-full bg-slate-950/65 px-2.5 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-xs">
                 <span id="slider-current">1</span> / <span>{galleryImages.length}</span>
-              </div>
-
-              <!-- Dots & Thumbnail Strip -->
-              <div class="relative z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-4 pt-6 pb-3.5">
-                <div class="flex items-center justify-center gap-1.5 mb-2.5">
-                  {galleryImages.map((_, idx) => (
-                    <button
-                      type="button"
-                      data-dot-index={idx}
-                      aria-label={`Ke slide ${idx + 1}`}
-                      class={`slider-dot h-2 rounded-full transition-all cursor-pointer ${
-                        idx === 0 ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
-                  {galleryImages.map((imgSrc, idx) => (
-                    <button
-                      type="button"
-                      data-thumb-index={idx}
-                      aria-label={`Thumbnail ${idx + 1}`}
-                      class={`slider-thumb h-11 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
-                        idx === 0
-                          ? 'border-emerald-400 ring-2 ring-emerald-400/30 opacity-100'
-                          : 'border-white/25 opacity-60 hover:opacity-95'
-                      }`}
-                    >
-                      <img src={imgSrc} alt={`Thumb ${idx + 1}`} class="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
               </div>
             </>
           )}
@@ -302,8 +267,6 @@ const schemaData = {
       const sliderEl = document.getElementById('package-slider');
       const totalSlides = Number(sliderEl?.dataset.totalSlides || 0);
       const slides = Array.from(document.querySelectorAll('.package-slide')) as HTMLElement[];
-      const dots = Array.from(document.querySelectorAll('.slider-dot')) as HTMLButtonElement[];
-      const thumbs = Array.from(document.querySelectorAll('.slider-thumb')) as HTMLButtonElement[];
       const prevBtn = document.getElementById('slider-prev');
       const nextBtn = document.getElementById('slider-next');
       const currentCounter = document.getElementById('slider-current');
@@ -326,24 +289,6 @@ const schemaData = {
           slide.classList.toggle('pointer-events-none', !isActive);
         });
 
-        dots.forEach((dot, idx) => {
-          const isActive = idx === activeSlide;
-          dot.classList.toggle('w-6', isActive);
-          dot.classList.toggle('bg-emerald-400', isActive);
-          dot.classList.toggle('w-2', !isActive);
-          dot.classList.toggle('bg-white/50', !isActive);
-        });
-
-        thumbs.forEach((thumb, idx) => {
-          const isActive = idx === activeSlide;
-          thumb.classList.toggle('border-emerald-400', isActive);
-          thumb.classList.toggle('ring-2', isActive);
-          thumb.classList.toggle('ring-emerald-400/30', isActive);
-          thumb.classList.toggle('opacity-100', isActive);
-          thumb.classList.toggle('border-white/25', !isActive);
-          thumb.classList.toggle('opacity-60', !isActive);
-        });
-
         if (currentCounter) {
           currentCounter.textContent = String(activeSlide + 1);
         }
@@ -352,14 +297,6 @@ const schemaData = {
       if (totalSlides > 1) {
         prevBtn?.addEventListener('click', () => updateSlider(activeSlide - 1));
         nextBtn?.addEventListener('click', () => updateSlider(activeSlide + 1));
-
-        dots.forEach((dot, idx) => {
-          dot.addEventListener('click', () => updateSlider(idx));
-        });
-
-        thumbs.forEach((thumb, idx) => {
-          thumb.addEventListener('click', () => updateSlider(idx));
-        });
 
         let touchStartX = 0;
         sliderTrack?.addEventListener(
