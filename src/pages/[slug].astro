@@ -21,9 +21,32 @@ if (!packageInfo) {
 
 const backUrl = import.meta.env.BASE_URL === '/' ? '/#package' : `${import.meta.env.BASE_URL}#package`;
 
+// Gabungkan `images` (multi-gambar) dengan fallback ke `image` lama
+const rawGallery = Array.isArray((packageInfo as any).images)
+  ? (packageInfo as any).images
+  : [];
+
+const galleryImages: string[] = Array.from(
+  new Set(
+    [
+      ...rawGallery.map((item: any) =>
+        typeof item === 'string'
+          ? item.trim()
+          : typeof item?.url === 'string'
+          ? item.url.trim()
+          : ''
+      ),
+      typeof packageInfo.image === 'string' ? packageInfo.image.trim() : '',
+    ].filter((url): url is string => Boolean(url))
+  )
+);
+
+const primaryImage = galleryImages[0] || packageInfo.image || '';
+
 // Ambil harga termurah dari array packages untuk Schema Markup
 const lowestPrice = packageInfo.packages?.reduce((min: number, p: any) => {
-  const priceNum = parseInt(p.discountedPrice.replace(/[^0-9]/g, ''));
+  const priceNum = parseInt(String(p.discountedPrice || '').replace(/[^0-9]/g, ''), 10);
+  if (Number.isNaN(priceNum)) return min;
   return priceNum < min ? priceNum : min;
 }, 999999999);
 
@@ -32,7 +55,7 @@ const schemaData = {
   "@context": "https://schema.org/",
   "@type": "Product",
   "name": packageInfo.title,
-  "image": packageInfo.image,
+  "image": galleryImages.length > 1 ? galleryImages : primaryImage,
   "description": `Join our ${packageInfo.title}. Book your adventure today with Jayaprana Adventure.`,
   "brand": {
     "@type": "Brand",
@@ -55,7 +78,7 @@ const schemaData = {
 <MainLayout
   title={`${packageInfo.title} - Bali Adventure Explorer`}
   description={`Detail itinerary dan fasilitas untuk paket ${packageInfo.title}`}
-  image={packageInfo.image}
+  image={primaryImage}
 >
   <section class="pt-32 pb-16 px-4 bg-gray-50">
     <div class="container mx-auto max-w-5xl">
@@ -69,8 +92,94 @@ const schemaData = {
       </div>
 
       <div class="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
-        <div class="md:w-1/2 h-64 md:h-auto relative group">
-          <img src={packageInfo.image} alt={packageInfo.title} class="w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+        <!-- Slider / Gallery Gambar Paket -->
+        <div
+          id="package-slider"
+          data-total-slides={galleryImages.length}
+          class="md:w-1/2 min-h-[280px] md:min-h-full relative group bg-slate-900 flex flex-col justify-between select-none overflow-hidden"
+        >
+          <div id="slider-track" class="relative w-full h-72 sm:h-96 md:h-full flex-1 overflow-hidden">
+            {galleryImages.map((imgSrc, idx) => (
+              <div
+                data-slide-index={idx}
+                class={`package-slide absolute inset-0 w-full h-full transition-all duration-500 ease-out ${
+                  idx === 0 ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0 pointer-events-none'
+                }`}
+              >
+                <img
+                  src={imgSrc}
+                  alt={`${packageInfo.title} - Foto ${idx + 1}`}
+                  class="w-full h-full object-cover"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                />
+              </div>
+            ))}
+          </div>
+
+          {galleryImages.length > 1 && (
+            <>
+              <!-- Tombol Prev & Next -->
+              <button
+                id="slider-prev"
+                type="button"
+                aria-label="Gambar sebelumnya"
+                class="slider-nav-btn absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/60 text-white backdrop-blur-xs transition hover:bg-slate-950/85 cursor-pointer"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+
+              <button
+                id="slider-next"
+                type="button"
+                aria-label="Gambar berikutnya"
+                class="slider-nav-btn absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/60 text-white backdrop-blur-xs transition hover:bg-slate-950/85 cursor-pointer"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+
+              <!-- Counter Badge -->
+              <div class="absolute top-3 right-3 z-20 rounded-full bg-slate-950/65 px-2.5 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-xs">
+                <span id="slider-current">1</span> / <span>{galleryImages.length}</span>
+              </div>
+
+              <!-- Dots & Thumbnail Strip -->
+              <div class="relative z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-4 pt-6 pb-3.5">
+                <div class="flex items-center justify-center gap-1.5 mb-2.5">
+                  {galleryImages.map((_, idx) => (
+                    <button
+                      type="button"
+                      data-dot-index={idx}
+                      aria-label={`Ke slide ${idx + 1}`}
+                      class={`slider-dot h-2 rounded-full transition-all cursor-pointer ${
+                        idx === 0 ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <div class="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+                  {galleryImages.map((imgSrc, idx) => (
+                    <button
+                      type="button"
+                      data-thumb-index={idx}
+                      aria-label={`Thumbnail ${idx + 1}`}
+                      class={`slider-thumb h-11 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
+                        idx === 0
+                          ? 'border-emerald-400 ring-2 ring-emerald-400/30 opacity-100'
+                          : 'border-white/25 opacity-60 hover:opacity-95'
+                      }`}
+                    >
+                      <img src={imgSrc} alt={`Thumb ${idx + 1}`} class="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
         
         <div class="md:w-1/2 p-6 md:p-8 flex flex-col justify-center">
@@ -189,6 +298,93 @@ const schemaData = {
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      // Logika Slider Galeri Paket
+      const sliderEl = document.getElementById('package-slider');
+      const totalSlides = Number(sliderEl?.dataset.totalSlides || 0);
+      const slides = Array.from(document.querySelectorAll('.package-slide')) as HTMLElement[];
+      const dots = Array.from(document.querySelectorAll('.slider-dot')) as HTMLButtonElement[];
+      const thumbs = Array.from(document.querySelectorAll('.slider-thumb')) as HTMLButtonElement[];
+      const prevBtn = document.getElementById('slider-prev');
+      const nextBtn = document.getElementById('slider-next');
+      const currentCounter = document.getElementById('slider-current');
+      const sliderTrack = document.getElementById('slider-track');
+
+      let activeSlide = 0;
+
+      function updateSlider(nextIndex: number) {
+        if (totalSlides <= 1) return;
+        activeSlide = ((nextIndex % totalSlides) + totalSlides) % totalSlides;
+
+        slides.forEach((slide, idx) => {
+          const isActive = idx === activeSlide;
+          slide.classList.toggle('opacity-100', isActive);
+          slide.classList.toggle('scale-100', isActive);
+          slide.classList.toggle('z-10', isActive);
+          slide.classList.toggle('opacity-0', !isActive);
+          slide.classList.toggle('scale-105', !isActive);
+          slide.classList.toggle('z-0', !isActive);
+          slide.classList.toggle('pointer-events-none', !isActive);
+        });
+
+        dots.forEach((dot, idx) => {
+          const isActive = idx === activeSlide;
+          dot.classList.toggle('w-6', isActive);
+          dot.classList.toggle('bg-emerald-400', isActive);
+          dot.classList.toggle('w-2', !isActive);
+          dot.classList.toggle('bg-white/50', !isActive);
+        });
+
+        thumbs.forEach((thumb, idx) => {
+          const isActive = idx === activeSlide;
+          thumb.classList.toggle('border-emerald-400', isActive);
+          thumb.classList.toggle('ring-2', isActive);
+          thumb.classList.toggle('ring-emerald-400/30', isActive);
+          thumb.classList.toggle('opacity-100', isActive);
+          thumb.classList.toggle('border-white/25', !isActive);
+          thumb.classList.toggle('opacity-60', !isActive);
+        });
+
+        if (currentCounter) {
+          currentCounter.textContent = String(activeSlide + 1);
+        }
+      }
+
+      if (totalSlides > 1) {
+        prevBtn?.addEventListener('click', () => updateSlider(activeSlide - 1));
+        nextBtn?.addEventListener('click', () => updateSlider(activeSlide + 1));
+
+        dots.forEach((dot, idx) => {
+          dot.addEventListener('click', () => updateSlider(idx));
+        });
+
+        thumbs.forEach((thumb, idx) => {
+          thumb.addEventListener('click', () => updateSlider(idx));
+        });
+
+        let touchStartX = 0;
+        sliderTrack?.addEventListener(
+          'touchstart',
+          (e) => {
+            touchStartX = e.changedTouches[0]?.clientX || 0;
+          },
+          { passive: true }
+        );
+
+        sliderTrack?.addEventListener(
+          'touchend',
+          (e) => {
+            const touchEndX = e.changedTouches[0]?.clientX || 0;
+            const diffX = touchEndX - touchStartX;
+            if (Math.abs(diffX) > 40) {
+              if (diffX < 0) updateSlider(activeSlide + 1);
+              else updateSlider(activeSlide - 1);
+            }
+          },
+          { passive: true }
+        );
+      }
+
+      // Logika Pemilihan Paket & Form WhatsApp
       const packageBtns = document.querySelectorAll('.package-btn');
       const packageError = document.getElementById('package-error');
       const packageSpacer = document.getElementById('package-spacer');
