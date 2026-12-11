@@ -500,6 +500,7 @@ const homeUrl = import.meta.env.BASE_URL;
         footerBrandTitle: 'Footer Brand Title',
         footerDescription: 'Footer Description',
         footerCopyright: 'Footer Copyright',
+        images: 'Galeri Gambar Paket (Multiple)',
       };
 
       const settingsSections = [
@@ -539,6 +540,44 @@ const homeUrl = import.meta.env.BASE_URL;
           .replace(/^-+|-+$/g, '');
       }
 
+      function normalizeGitHubImageUrl(rawUrl: string): string {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) return '';
+
+        const blobMatch = trimmed.match(
+          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i
+        );
+        if (blobMatch) {
+          const [, owner, repo, branch, filePath] = blobMatch;
+          return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
+        }
+
+        return trimmed;
+      }
+
+      function syncPackageImages(pkg: any) {
+        if (!pkg || typeof pkg !== 'object') return;
+
+        const hasImagesArray = Array.isArray(pkg.images);
+        const legacyImage = typeof pkg.image === 'string' ? normalizeGitHubImageUrl(pkg.image) : '';
+
+        if (!hasImagesArray) {
+          pkg.images = legacyImage ? [legacyImage] : [];
+        } else {
+          pkg.images = pkg.images.map((u: any) =>
+            typeof u === 'string' ? normalizeGitHubImageUrl(u) : u
+          );
+          if (pkg.images.length === 0 && legacyImage) {
+            pkg.images = [legacyImage];
+          }
+        }
+
+        if ('image' in pkg) {
+          const firstImg = pkg.images.find((u: any) => typeof u === 'string' && u.trim());
+          pkg.image = firstImg || '';
+        }
+      }
+
       function syncItemDerivedFields(item: any, tab: string, fallbackSlug = 'item-baru') {
         if (!item || typeof item !== 'object') return;
 
@@ -553,6 +592,9 @@ const homeUrl = import.meta.env.BASE_URL;
         }
         if ('id' in item && (item.id === undefined || item.id === null || item.id === '')) {
           item.id = Date.now();
+        }
+        if (tab === 'packages') {
+          syncPackageImages(item);
         }
       }
 
@@ -614,21 +656,6 @@ const homeUrl = import.meta.env.BASE_URL;
           bytes[i] = binary.charCodeAt(i);
         }
         return new TextDecoder().decode(bytes);
-      }
-
-      function normalizeGitHubImageUrl(rawUrl: string): string {
-        const trimmed = String(rawUrl || '').trim();
-        if (!trimmed) return '';
-
-        const blobMatch = trimmed.match(
-          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i
-        );
-        if (blobMatch) {
-          const [, owner, repo, branch, filePath] = blobMatch;
-          return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
-        }
-
-        return trimmed;
       }
 
       function generateImageIdFileName(file: File): string {
@@ -818,6 +845,14 @@ const homeUrl = import.meta.env.BASE_URL;
           const thumbWrap = document.createElement('div');
           thumbWrap.className = 'group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs';
 
+          if (i === 0) {
+            const badge = document.createElement('span');
+            badge.className =
+              'absolute left-1.5 top-1.5 z-10 rounded-md bg-emerald-600/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-2xs';
+            badge.textContent = 'Utama';
+            thumbWrap.appendChild(badge);
+          }
+
           const img = document.createElement('img');
           img.src = src;
           img.alt = `Preview ${i + 1}`;
@@ -936,7 +971,7 @@ const homeUrl = import.meta.env.BASE_URL;
           btnAddRow.type = 'button';
           btnAddRow.className =
             'inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80';
-          btnAddRow.textContent = '+ Tambah Baris';
+          btnAddRow.textContent = treatAsImage ? '+ Tambah URL Gambar' : '+ Tambah Baris';
           btnAddRow.onclick = () => {
             const sample = arr[0];
             if (typeof sample === 'object' && sample !== null) {
@@ -1046,6 +1081,13 @@ const homeUrl = import.meta.env.BASE_URL;
         label.className = 'text-xs font-semibold text-slate-700';
         label.textContent = formatFieldLabel(key);
         labelRow.appendChild(label);
+
+        if (key === 'images' && isArray) {
+          const hint = document.createElement('span');
+          hint.className = 'text-[11px] text-slate-400';
+          hint.textContent = 'Urutan #1 jadi gambar utama';
+          labelRow.appendChild(hint);
+        }
 
         wrap.appendChild(labelRow);
 
@@ -1303,9 +1345,15 @@ const homeUrl = import.meta.env.BASE_URL;
 
             const identifier =
               item.title || item.question || item.name || item.alt || `Item #${idx + 1}`;
-            const subBadge = Array.isArray(item.packages)
-              ? `${item.packages.length} varian`
-              : `#${idx + 1}`;
+            const imgCount = Array.isArray(item.images)
+              ? item.images.filter((u: any) => typeof u === 'string' && u.trim()).length
+              : 0;
+            const subBadge =
+              currentTab === 'packages'
+                ? `${Array.isArray(item.packages) ? item.packages.length : 0} varian · ${imgCount} foto`
+                : Array.isArray(item.packages)
+                ? `${item.packages.length} varian`
+                : `#${idx + 1}`;
 
             const chevron = document.createElement('span');
             chevron.className = `flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs text-slate-500 transition-transform ${
@@ -1384,15 +1432,35 @@ const homeUrl = import.meta.env.BASE_URL;
               const grid = document.createElement('div');
               grid.className = 'grid grid-cols-1 gap-4 p-5 md:grid-cols-2 md:p-6';
 
-              for (const key in item) {
-                if (key === 'packages' || hiddenTechnicalFields.has(key.toLowerCase())) continue;
+              const fieldOrder =
+                currentTab === 'packages'
+                  ? [
+                      ...Object.keys(item).filter(
+                        (k) =>
+                          k !== 'packages' &&
+                          k !== 'image' &&
+                          !hiddenTechnicalFields.has(k.toLowerCase())
+                      ),
+                    ]
+                  : Object.keys(item).filter(
+                      (k) => k !== 'packages' && !hiddenTechnicalFields.has(k.toLowerCase())
+                    );
 
+              if (currentTab === 'packages' && !fieldOrder.includes('images')) {
+                fieldOrder.splice(1, 0, 'images');
+              }
+
+              for (const key of fieldOrder) {
                 grid.appendChild(
                   createFieldElement(
                     key,
                     item[key],
                     (val) => {
                       currentData[idx][key] = val;
+                      if (key === 'images' && Array.isArray(val) && 'image' in currentData[idx]) {
+                        const firstImg = val.find((u: any) => typeof u === 'string' && u.trim());
+                        currentData[idx].image = firstImg || '';
+                      }
                       if (['title', 'question', 'name', 'alt'].includes(key)) {
                         syncItemDerivedFields(currentData[idx], currentTab, `item-${idx + 1}`);
                       }
@@ -1547,11 +1615,13 @@ const homeUrl = import.meta.env.BASE_URL;
         if (currentTab === 'packages') {
           const defaultTitle = 'Paket Wisata Baru';
           const defaultSlug = slugifyTitle(defaultTitle);
+          const defaultImage =
+            'https://images.unsplash.com/photo-1541625602330-2277a4c46182?q=80&w=800&auto=format&fit=crop';
           currentData.unshift({
             slug: defaultSlug,
             title: defaultTitle,
-            image:
-              'https://images.unsplash.com/photo-1541625602330-2277a4c46182?q=80&w=800&auto=format&fit=crop',
+            image: defaultImage,
+            images: [defaultImage],
             itinerary: ['08:00 - Pick up from your hotel'],
             whatToBring: ['Comfortable shoes'],
             moreInfoUrl: `/${defaultSlug}`,
@@ -1622,6 +1692,9 @@ const homeUrl = import.meta.env.BASE_URL;
           currentSha = fileData.sha;
           const jsonString = decodeBase64Utf8(fileData.content);
           const parsed = JSON.parse(jsonString);
+          if (tab === 'packages' && Array.isArray(parsed)) {
+            parsed.forEach((item: any) => syncPackageImages(item));
+          }
           originalSnapshot = JSON.stringify(parsed);
 
           renderForm(parsed);
